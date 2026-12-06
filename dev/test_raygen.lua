@@ -644,8 +644,8 @@ local function jsonKeys(path)
     return keys
 end
 
--- Langues livrées (décembre 2026) : EN, FR, puis ES (copié dans ES_MX et ES_CL), PTBR, RU, CN.
-local LANGS = { "FR", "ES", "ES_MX", "ES_CL", "PTBR", "RU", "CN" }
+-- Langues livrées (décembre 2026) : EN, FR, puis ES (copié dans ES_MX, ES_CL et AR), PTBR, RU, CN.
+local LANGS = { "FR", "ES", "ES_MX", "ES_CL", "AR", "PTBR", "RU", "CN" }
 
 case("fichiers : Lua (Kahlua), traductions, scripts", function()
     local en, tr = {}, {}

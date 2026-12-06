@@ -2,6 +2,23 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.4 — 06/12/2026
+
+**L'espagnol aussi pour l'Argentine.** Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La
+langue « Español (Argentina) » du jeu (`AR`) ne reprend pas l'espagnol d'elle-même : son `language.json` n'a pas de
+clé `base`, comme `ES_MX` et `ES_CL`, que le mod recopie déjà. Il manquait le dossier `AR`. Trouvé par pz-modkit
+(`check_translations`), corrigé par son outil `fix_translations`. Rien d'autre ne change, ni dans le monde ni dans une
+partie en cours.
+
+- `Translate/AR/` : copie exacte de `ES` (7 fichiers), comme `ES_MX` et `ES_CL`.
+- `dev/test_raygen.lua` : `AR` dans les langues contrôlées.
+- README (langues), `docs/technique.md`, `docs/sources.md`, `docs/essais.md`, `workshop.txt`.
+
+**Tests** :
+
+- Hors jeu ✅ : `dev/test_raygen.lua`, 11 cas (solo, serveur, joueur).
+- En jeu ⏳ : pas encore essayé avec un jeu en espagnol d'Argentine.
+
 ## 0.2.3 — 05/12/2026
 
 **Correction : la recette d'assemblage consomme la batterie de voiture.** Jusqu'à la 0.2.2, « Assembler un générateur

@@ -218,7 +218,7 @@ que l'objet de l'autre mod existe (`getScriptManager():FindItem`).
 |---|---|---|
 | Anglais | EN | `media/lua/shared/Translate/EN/` (`ContextMenu`, `IG_UI`, `ItemName`, `Recipes`, `Sandbox`, `Tooltip`) |
 | Français | FR | `media/lua/shared/Translate/FR/` (mêmes fichiers, plus `Mod.json`) |
-| Espagnol | ES, ES_MX, ES_CL | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/` et `ES_CL/` ; plus `Mod.json` |
+| Espagnol | ES, ES_MX, ES_CL, AR | `media/lua/shared/Translate/ES/`, copié tel quel dans `ES_MX/`, `ES_CL/` et `AR/` ; plus `Mod.json` |
 | Portugais du Brésil | PTBR | `media/lua/shared/Translate/PTBR/` ; plus `Mod.json` |
 | Russe | RU | `media/lua/shared/Translate/RU/` ; plus `Mod.json` |
 | Chinois simplifié | CN | `media/lua/shared/Translate/CN/` ; plus `Mod.json` |
@@ -226,7 +226,7 @@ que l'objet de l'autre mod existe (`getScriptManager():FindItem`).
 Les traductions espagnole, portugaise, russe et chinoise sont faites par IA, corrections bienvenues. Le jeu affiche le
 mod dans sa langue ; une phrase qui manque reste en anglais. Vérifié dans le code du jeu 42.22.2 (`sources.md`) :
 
-- l'espagnol du Mexique et du Chili (`ES_MX`, `ES_CL`) ne reprend pas `ES` tout seul (pas de clé `base` dans leur
+- l'espagnol du Mexique, du Chili et d'Argentine (`ES_MX`, `ES_CL`, `AR`) ne reprend pas `ES` tout seul (pas de clé `base` dans leur
   `language.json`) : sans la copie, ces joueurs verraient l'anglais. Le russe n'est pas copié en ukrainien ni le
   chinois simplifié en chinois traditionnel ;
 - `Mod.json` traduit la description dans la liste des mods ; sans clé `name`, le nom reste « Knox Ray Generator » ;

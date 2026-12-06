@@ -1,0 +1,7 @@
+{
+    "IGUI_RGEN_Type": "Generador de rayos",
+    "IGUI_RGEN_Cells": "Células: %1 / %2 (%3%%)",
+    "IGUI_RGEN_NoFumes": "Eléctrico: no echa gases, puede funcionar en interiores.",
+    "IGUI_RGEN_HoursLeft": "Autonomía: unas %1 h",
+    "IGUI_RGEN_DaysLeft": "Autonomía: unos %1 días"
+}

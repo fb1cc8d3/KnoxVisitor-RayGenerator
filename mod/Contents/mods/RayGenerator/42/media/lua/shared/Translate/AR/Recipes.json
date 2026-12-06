@@ -1,0 +1,6 @@
+{
+    "RGEN_AssembleRayGenerator": "Montar generador de rayos",
+    "RGEN_MakeRayCells": "Fabricar células de rayos",
+    "RGEN_MakeRayCellsCarBattery": "Fabricar células de rayos (batería de coche)",
+    "RGEN_UnpackRayCellBox": "Desempaquetar células de rayos"
+}

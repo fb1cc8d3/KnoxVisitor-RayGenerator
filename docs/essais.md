@@ -21,7 +21,7 @@ lua dev/test_raygen.lua --mutations   # chaque mutation du code du mod doit fair
 - 11 cas (0.2.2), dont le Cœur du Visiteur dans le même bâtiment (option de Knox Visitor active, coupée, remise ;
   avec un générateur à essence en plus), le carton (double-clic = déballer, 1 → 12, action du jeu ; icône et modèle du jeu prouvés par
   les scripts du jeu ; butin à l'usine seulement) et les fichiers de langue (chaque langue comparée à EN fichier par
-  fichier, chaque clé du code Lua, chaque recette, objet et option dans les 8 dossiers, un `Mod.json` avec la
+  fichier, chaque clé du code Lua, chaque recette, objet et option dans les 9 dossiers, un `Mod.json` avec la
   description). Mutations : 36 attrapées sur 36.
 
 ## Autres contrôles

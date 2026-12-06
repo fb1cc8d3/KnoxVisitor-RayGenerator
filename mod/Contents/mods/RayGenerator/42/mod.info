@@ -3,5 +3,5 @@ id=RayGenerator
 description=A home-built generator from the plans of a 1950s magazine. It runs on cells, gives off no fumes and is quiet. Goes with Knox Visitor (optional).
 poster=poster.png
 icon=icon.png
-modversion=0.2.3
+modversion=0.2.4
 versionMin=42.22

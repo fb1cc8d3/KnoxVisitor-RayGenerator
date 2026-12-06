@@ -1,0 +1,10 @@
+{
+    "Tooltip_RGEN_RayGenerator": "Un generador casero, rojo y cromado, sacado de una revista de los años 50 que prometía \"energía sin fin en cada hogar\". No es sin fin: funciona con células (20 para una carga completa), sin gases y casi sin ruido. Se coloca y se conecta como un generador normal.",
+    "Tooltip_RGEN_RayCell": "Una célula para el generador de rayos: 1/20 de una carga completa.",
+    "Tooltip_RGEN_RayGeneratorMagazine": "Una revista de bricolaje de los años 50: los planos de un generador que funciona con células.",
+    "Tooltip_RGEN_Full": "El generador está lleno.",
+    "Tooltip_RGEN_NoCells": "Necesitas células de rayos (Elaboración > Electricidad: \"Fabricar células de rayos\").",
+    "Tooltip_RGEN_NoCellsRRG": "Necesitas células de rayos o las células de energía de la pistola de rayos.",
+    "Tooltip_RGEN_Gain": "Carga: hasta +%1%%",
+    "Tooltip_RGEN_RayCellBox": "Doce células de rayos, empaquetadas en fábrica. Sello: \"Pedido permanente 58-K\"."
+}

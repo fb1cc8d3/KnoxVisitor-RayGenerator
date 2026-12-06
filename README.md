@@ -11,7 +11,7 @@ Knox Ray Generator adds a home-built generator, red and chrome, put together fro
 instead of gas: **no toxic fumes**, so it can run inside your house, and zombies only hear it from 4 tiles, against
 20 to 25 for a regular generator. Better than a gas generator, but not endless.
 
-Version **0.2.3** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.4** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -209,10 +209,10 @@ Full details, with the game code each point was checked against (in French): [do
 
 ## Languages
 
-English, French, Spanish (also Mexico and Chile), Brazilian Portuguese, Russian, Simplified Chinese. The Spanish,
-Portuguese, Russian and Chinese translations were made with AI: corrections welcome (Workshop comments or GitHub
-Issues). A missing line stays in English. The game's Chinese font lacks some simplified characters: those do not
-show, as in the game's own texts.
+English, French, Spanish (also Mexico, Chile and Argentina), Brazilian Portuguese, Russian, Simplified Chinese. The
+Spanish, Portuguese, Russian and Chinese translations were made with AI: corrections welcome (Workshop comments or
+GitHub Issues). A missing line stays in English. The game's Chinese font lacks some simplified characters: those do
+not show, as in the game's own texts.
 
 ## FAQ
 

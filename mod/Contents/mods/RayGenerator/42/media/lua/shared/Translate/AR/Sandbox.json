@@ -1,0 +1,11 @@
+{
+    "Sandbox_RayGenerator": "Knox Ray Generator",
+    "Sandbox_RayGenerator_CellsPerTank": "Células para una carga completa",
+    "Sandbox_RayGenerator_CellsPerTank_tooltip": "Cuántas células llenan el generador de rayos. El depósito del juego no cambia: una célula es una parte del depósito lleno (20: una célula = 5%%). Una carga completa dura lo mismo que un depósito lleno de gasolina en un generador normal.",
+    "Sandbox_RayGenerator_NoFumes": "Sin gases tóxicos",
+    "Sandbox_RayGenerator_NoFumes_tooltip": "El generador de rayos no llena el edificio de gases tóxicos: puede funcionar en interiores. Un generador a gasolina encendido en el mismo edificio sigue echando gases. Desactivado: echa gases como un generador normal.",
+    "Sandbox_RayGenerator_RayGunCells": "Aceptar las células de Knox Retro Ray Gun",
+    "Sandbox_RayGenerator_RayGunCells_tooltip": "Si el mod Knox Retro Ray Gun está activo, sus células de energía también sirven en el generador de rayos (cada una cuenta como una célula). Sin ese mod, esta opción no hace nada.",
+    "Sandbox_RayGenerator_LootMultiplier": "Multiplicador de botín del generador de rayos",
+    "Sandbox_RayGenerator_LootMultiplier_tooltip": "Multiplica la frecuencia con la que la revista y las células de rayos aparecen en el botín. 0 = nunca, 1 = normal. El generador en sí nunca se encuentra: hay que fabricarlo."
+}
