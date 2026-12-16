@@ -2,6 +2,53 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.5 — en préparation
+
+**Correction : plus de fumées du tout, même une seconde par heure.** Le jeu rend toxique le bâtiment d'un générateur
+allumé à l'intérieur, à l'allumage puis à chaque heure pleine. Jusqu'à la 0.2.4, le serveur effaçait ce drapeau à
+chaque tick : il restait une image par heure pleine, assez pour que l'icône des fumées passe et que le personnage soit
+blessé une fois. Sur un serveur, c'est le serveur lui-même qui blesse sa copie du joueur : environ 12 points de santé
+au haut du torse à chaque heure pleine, jusqu'à la mort à force (même défaut mesuré sur le Cœur du Visiteur de Knox
+Visitor, signalé par un joueur le 14/12/2026). Depuis la 0.2.5, le jeu ne pose plus du tout le drapeau à l'heure
+pleine, et celui qui viendrait quand même est effacé avant de blesser. Un générateur à essence dans le même bâtiment
+garde ses fumées, comme avant.
+
+Technique (`docs/technique.md` § 5) :
+
+- `RGEN_Server.lua` : **masque horaire** ; à `EveryHours`, la case de chaque générateur à rayons allumé d'un bâtiment
+  est marquée « extérieur » (`IsoFlagType.exterior`), puis rendue deux ticks plus tard : `IsoGenerator.update` ne rend
+  le bâtiment toxique que si sa case n'est pas « extérieur ». Un générateur posé dans la dernière minute est relu à ce
+  moment-là.
+- `RGEN_Server.lua` : `ISActivateGenerator.complete` enveloppée ; un générateur à rayons allumé voit ses fumées
+  effacées dans la foulée (au lieu du tick suivant), et allumer ou éteindre n'importe quel générateur fait recompter
+  son bâtiment (un générateur à essence allumé gardait sinon jusqu'à 60 ticks une réponse « pas d'essence ici »).
+- `RGEN_Core.lua` : **garde du personnage** (`RG.guardPlayer`, `OnPlayerUpdate`, solo et chaque joueur) : le drapeau
+  est effacé juste avant la blessure s'il ne vient que d'un générateur à rayons. `RG.otherFumes` (venue de
+  `S.otherGeneratorRunning`) ne compte plus un générateur à essence posé sur une case « extérieur ».
+- `dev/test_raygen.lua` : 16 cas (5 nouveaux, dans l'ordre des évènements mesuré en jeu), 62 mutations (26 nouvelles) ;
+  une mutation dont le texte n'est plus dans le fichier compte comme survivante (une ancienne ne testait plus rien).
+- README (anglais et français, paragraphe technique), `docs/technique.md`, `docs/multijoueur.md`, `docs/essais.md`.
+
+**Tests** :
+
+- Hors jeu ✅ : `dev/test_raygen.lua`, 16 cas, mutations 62 / 62 ; pz-modkit 0.5.94 `lint_mod` 0 erreur, 0
+  avertissement ; `check_kahlua` : pire fonction 34 locales.
+- En jeu ✅ (banc multijoueur de pz-modkit, jeu 42.23.0, 16/12/2026, Ray Generator seul, temps x40), chaque mode
+  avec un témoin (le même essai sans le masque horaire) :
+  - serveur dédié, bob et alice dans la maison du générateur : 12 heures pleines, santé des deux joueurs vue par le
+    serveur restée à 100, aucun drapeau posé (aucun effacement, ni au serveur ni dans les jeux) ; témoin, 10 heures :
+    -11,9 au haut du torse à chaque heure pleine pour chacun (le serveur efface bien au tick, trop tard) ; masque
+    remis : plus aucune perte. Allumage : `setActivated(true)` pose le drapeau aussitôt (5 fois sur 5), l'action
+    enveloppée l'efface aussitôt (5 fois sur 5), aucune perte ;
+  - partie hébergée, admin et alice : 10 heures pleines, aucune perte, aucun effacement ; témoin, 5 heures : -11,8 à
+    chaque heure pleine pour chacun (revenus à 100 au relevé suivant, contrairement au dédié) ; masque remis, 6
+    heures : aucune perte ;
+  - solo : deux sommeils de 6,3 heures à côté du générateur, réveil à l'heure prévue, santé pleine, aucune mise à jour
+    toxique ; témoin (masque et garde retirés, effacement au tick seul, comme la 0.2.4) : une mise à jour toxique à
+    chaque heure pleine, sans perte mesurable. Le témoin s'est réveillé au bout de 3 heures au lieu de 7 : pas relié
+    aux fumées (le jeu réveille au hasard par des cauchemars, `SleepingEvent`, qui ne lit pas la toxicité).
+  - Aucune erreur Lua dans les trois modes.
+
 ## 0.2.4 — 06/12/2026
 
 **L'espagnol aussi pour l'Argentine.** Un joueur dont le jeu est en espagnol d'Argentine voyait le mod en anglais. La

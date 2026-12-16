@@ -118,14 +118,41 @@ peut rater son démarrage) en environ 4 000 heures, soit environ 5 mois et demi 
 - Seul un générateur rend un bâtiment toxique : à l'allumage et à chaque heure de jeu (vérifié : seuls
   `IsoGenerator.setActivated`, `IsoGenerator.update` et le réseau appellent `IsoBuilding.setToxic`). Dans un bâtiment
   toxique, un personnage sans masque se fatigue puis perd de la vie (vérifié : `IsoGameCharacter.updateInternal`).
-- Le serveur (et le solo) regarde à chaque tick les générateurs à rayons chargés : si l'un d'eux est allumé dans un
-  bâtiment toxique et qu'**aucun autre générateur** n'y tourne, il enlève le drapeau (`setToxic(false)` prévient tous
-  les joueurs, un seul paquet). Le drapeau ne reste qu'un tick par heure de jeu. La réponse « un autre générateur
-  tourne-t-il ici ? » est gardée 60 ticks par bâtiment.
+- Tant que le drapeau est posé, chaque mise à jour du personnage lui ôte de la santé à la tête et au haut du torse
+  (mesuré sur le Cœur du Visiteur de Knox Visitor, même code du jeu, 42.23.0 : 0,024 point par image à vitesse 1 en
+  solo). Ordre mesuré dans une image : le générateur (drapeau posé), puis la mise à jour du personnage
+  (`OnPlayerUpdate`, **puis** la blessure), puis `OnTick`. `EveryHours` tourne dans l'image N, le générateur passe
+  l'heure dans l'image N+1.
+- **Jusqu'à la 0.2.4**, le serveur (et le solo) n'effaçait le drapeau qu'à chaque tick : il restait une image par heure
+  pleine, assez pour une blessure. Sur un serveur, c'est grave : le serveur garde sa propre copie de chaque joueur, la
+  met à jour et la blesse lui-même, sans lancer `OnPlayerUpdate`. Mesuré sur le Cœur du Visiteur (15/12/2026, serveur
+  dédié, vitesse 40) : environ 12 points au haut du torse à chaque heure pleine, jusqu'à la mort de la copie (donc du
+  joueur, que le serveur fait mourir). Le défaut avait été signalé par un joueur sur le Cœur (14/12/2026).
+- **Depuis la 0.2.5**, trois protections (`RGEN_Server.lua`, `RGEN_Core.lua`) :
+  1. **Masque horaire** (serveur et solo). `IsoGenerator.update` ne rend le bâtiment toxique que si la case du
+     générateur n'est pas « extérieur » (`IsoGridSquare.getProperties():has(IsoFlagType.exterior)`). À `EveryHours`,
+     la case de chaque générateur à rayons allumé d'un bâtiment est marquée « extérieur » (`PropertyContainer:set`),
+     puis rendue deux ticks plus tard (`unset`) : le jeu ne pose plus du tout le drapeau à l'heure pleine (ni paquet,
+     ni icône, ni blessure, même sur la copie du serveur). Une case déjà « extérieur » n'est pas touchée ; la case
+     d'un générateur à essence non plus (ses fumées restent). Un générateur posé dans la dernière minute est relu à
+     ce moment-là (`S.scan`).
+  2. **Effacements** (serveur et solo) : dès qu'un joueur allume un générateur à rayons (`ISActivateGenerator.complete`,
+     exécutée par le serveur, est enveloppée : `setActivated(true)` pose le drapeau tout de suite), puis à chaque tick :
+     si un générateur à rayons est allumé dans un bâtiment toxique et qu'**aucun autre générateur** qui fume n'y tourne,
+     le drapeau est enlevé (`setToxic(false)` prévient tous les joueurs, un seul paquet). La réponse « un autre
+     générateur tourne-t-il ici ? » est gardée 60 ticks par bâtiment, et oubliée dès qu'un générateur y est allumé ou
+     éteint. Un générateur à essence posé sur une case « extérieur » ne compte pas (il ne rend pas le bâtiment
+     toxique).
+  3. **Garde du personnage** (solo, et chaque joueur pour son personnage) : dans `OnPlayerUpdate`, donc avant la
+     blessure, le drapeau du bâtiment du personnage est effacé chez lui s'il ne vient que d'un générateur à rayons
+     (`RG.guardPlayer`). Les générateurs à rayons chargés sont relus au plus une fois par seconde, et un « oui, un
+     générateur à essence tourne ici » est gardé une seconde. Un serveur dédié ne lance pas `OnPlayerUpdate` : d'où
+     le 1.
 - Trouver nos générateurs : ceux des cases qui se chargent (`LoadGridsquare`) et, chaque minute de jeu, la liste des
   objets que la cellule met à jour (`IsoCell.getProcessIsoObjects` ; un générateur s'y inscrit dans
   `IsoGenerator.addToWorld`), pour ceux qu'on vient de poser.
-- Option « Pas de fumées toxiques » (`NoFumes`) désactivée : rien n'est effacé, il fume comme un générateur du jeu.
+- Option « Pas de fumées toxiques » (`NoFumes`) désactivée : ni masque ni effacement, il fume comme un générateur du
+  jeu.
 
 ## 6. La fenêtre d'infos
 
@@ -200,14 +227,16 @@ que l'objet de l'autre mod existe (`getScriptManager():FindItem`).
 - **Générateur à rayons et Cœur du Visiteur dans le même bâtiment : corrigé en 0.2.2.** Chaque mod n'efface les
   fumées que si aucun *autre* générateur qui fume ne tourne dans le bâtiment. Jusqu'à la 0.2.1,
   `S.otherGeneratorRunning` (`RGEN_Server.lua`) comptait le Cœur comme un autre générateur, et `Core.otherFumes`
-  (`KV_VisitorCoreServer.lua`, l. 100-110) compte le générateur à rayons comme un vrai générateur : aucun des deux
+  (Knox Visitor) compte le générateur à rayons comme un vrai générateur : aucun des deux
   n'effaçait le drapeau, et le bâtiment restait toxique avec les réglages par défaut (trouvé en relisant le code le
   2026-12-04, pas vu en jeu). Depuis la 0.2.2, `S.otherGeneratorRunning` ignore le Cœur grâce à `RG.isFumelessCore`
   (`RGEN_Core.lua`) : un générateur dont `IsoGenerator.getGeneratorItemType()` vaut `KnoxVisitor.VisitorCore` (le
   type que le jeu lit sur sa tuile ; ramassé, il rend bien un Cœur), sauf si l'option de partie
   `KnoxVisitor.CoreEnabled` est coupée (le Cœur brûle alors de l'essence et fume : il compte). Knox Visitor ne change
-  pas : c'est le générateur à rayons qui efface le drapeau, à chaque tick. Sans Knox Visitor, aucun générateur n'a ce
-  type et rien ne change. Banc : cas « Cœur du Visiteur (Knox Visitor) dans le même bâtiment » et 3 mutations.
+  pas : c'est le générateur à rayons qui efface le drapeau. Depuis la 0.2.5 (et Knox Visitor 0.5.12 pour le Cœur),
+  chacun des deux masque aussi sa propre case à l'heure pleine (§ 5) : dans une maison qui a les deux, le jeu ne pose
+  plus le drapeau. Sans Knox Visitor, aucun générateur n'a ce type et rien ne change. Banc : cas « Cœur du Visiteur
+  (Knox Visitor) dans le même bâtiment » et 3 mutations.
 - **Les papiers de l'histoire** (Knox Visitor, spoiler) expliquent d'où viennent les copies : la revue de 1954 qui
   apprend à monter un pistolet à rayons, le jouet rouge « de l'armée » laissé chez un prêteur sur gages, les
   projecteurs XM-58 de l'armée, « copies de l'objet 57-E ».

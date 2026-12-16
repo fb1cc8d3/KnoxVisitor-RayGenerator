@@ -193,9 +193,10 @@ and saving. The game recognizes it by its floor tile (the red generator facing s
 and reads its noise (4 tiles) and wear (1 chance in 120 per hour of running, against 30 for the red one) from the mod's
 item. A 3D model is tied to that tile, so you see the jar instead of the red generator. The game's tank stays the
 same; each cell adds a twentieth of it, and the consumption is the game's own. "Add Fuel" is removed from the menu and
-the game's refuel action refuses it; "Insert Cells" takes its place. Only a running generator makes a building toxic:
-all the time, the server clears that flag when a Ray Generator runs there and no other generator gives off fumes (a
-gas generator; a Visitor's Core only when its "endless power" option is off).
+the game's refuel action refuses it; "Insert Cells" takes its place. Only a running generator makes a building toxic,
+when it is switched on and at every full hour. For a Ray Generator, the server keeps the game from setting that flag
+on the hour, and clears it if it comes anyway, as long as no other generator gives off fumes there (a gas generator;
+a Visitor's Core only when its "endless power" option is off).
 
 Full details, with the game code each point was checked against (in French): [docs/technique.md](docs/technique.md).
 

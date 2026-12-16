@@ -57,6 +57,10 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
     G.isClient = function() return mode == "client" end
     G.isServer = function() return mode == "server" end
     G.getDebug = function() return false end
+    G.mode = mode
+    G.clock = 0                                       -- getTimestampMs (ms), avancée par les cas
+    G.getTimestampMs = function() return G.clock end
+    G.IsoFlagType = { exterior = "exterior" }
     G.SandboxVars = { RayGenerator = {}, GeneratorFuelConsumption = 0.1 }
 
     -- événements
@@ -81,13 +85,22 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
 
     -- bâtiments, cases, générateurs
     G.newBuilding = function()
-        local b = { toxic = false, setCalls = 0 }
+        local b = { toxic = false, setCalls = 0, setTrue = 0 }
         function b:isToxic() return self.toxic end
-        function b:setToxic(v) self.toxic = v; self.setCalls = self.setCalls + 1 end
+        function b:setToxic(v)
+            self.toxic = v; self.setCalls = self.setCalls + 1
+            if v then self.setTrue = self.setTrue + 1 end
+        end
         return b
     end
     G.newSquare = function(x, y, z, building, outside)
         local sq = { x = x, y = y, z = z, building = building, outside = outside, special = {} }
+        -- propriétés de la case (PropertyContainer) : « exterior » dehors
+        sq.props = { flags = { exterior = outside == true or nil } }
+        function sq.props:has(f) return self.flags[f] == true end
+        function sq.props:set(f) self.flags[f] = true end
+        function sq.props:unset(f) self.flags[f] = nil end
+        function sq:getProperties() return self.props end
         function sq:getX() return self.x end
         function sq:getY() return self.y end
         function sq:getZ() return self.z end
@@ -114,6 +127,12 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
         function g:getFuelPercentage() return self.fuel / 10 * 100 end
         function g:getCondition() return self.condition end
         function g:isActivated() return self.activated end
+        -- IsoGenerator.setActivated : allumé dans un bâtiment, il le rend toxique tout de suite
+        function g:setActivated(v)
+            self.activated = v
+            local b = self.sq and self.sq.building
+            if v and b then b:setToxic(true) end
+        end
         function g:getSquare() return self.sq end
         function g:getModData() return self.md end
         function g:getObjectIndex() return self.index end
@@ -154,8 +173,9 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
     G.sendRemoveItemFromContainer = function(c, it) table.insert(G.sent, { c = c, it = it }) end
 
     G.newPlayer = function()
-        local p = { inv = G.newContainer("main") }
+        local p = { inv = G.newContainer("main"), building = nil, hurt = 0 }
         function p:getInventory() return self.inv end
+        function p:getCurrentBuilding() return self.building end
         function p:removeFromHands() end
         function p:faceThisObject() end
         function p:shouldBeTurning() return false end
@@ -180,6 +200,21 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
     function G.ISBaseTimedAction:setActionAnim() end
     function G.ISBaseTimedAction.stop() end
     function G.ISBaseTimedAction.perform() end
+    -- IsoGenerator.update à l'heure pleine : allumé sur une case qui n'est pas « exterior » d'un bâtiment, il le rend
+    -- toxique (serveur ou solo)
+    G.generatorHour = function(gen)
+        local sq = gen.sq
+        if gen.activated and gen.index ~= -1 and sq and sq.building and not sq.props:has("exterior") then
+            sq.building:setToxic(true)
+        end
+    end
+    -- ISActivateGenerator (fichier shared/ du jeu, chargé partout) : complete allume ou éteint
+    G.ISActivateGenerator = G.ISBaseTimedAction:derive("ISActivateGenerator")
+    function G.ISActivateGenerator:complete()
+        if not self.generator then return end
+        self.generator:setActivated(self.activate)
+        return true
+    end
     G.ISAddFuel = G.ISBaseTimedAction:derive("ISAddFuel")
     function G.ISAddFuel:isValid() G._log.vanillaAddFuelValid = true; return true end
     function G.ISAddFuel:complete() G._log.vanillaAddFuelComplete = true; return true end
@@ -292,6 +327,34 @@ local function giveCells(G, p, t, n, bag)
         c = p.inv.subs[1]
     end
     for _ = 1, n do c:add(G.newItem(t)) end
+end
+
+-- Une image du jeu pour ce personnage (ordre mesuré en jeu, 42.23.0) : OnPlayerUpdate, puis la blessure si son
+-- bâtiment est encore toxique, puis OnTick. remote : copie d'un joueur tenue par le serveur, qu'il met à jour (et
+-- blesse) sans lancer OnPlayerUpdate. Retourne vrai si le personnage a été blessé.
+local function hurtFrame(G, p, remote)
+    if not remote then G.fire("OnPlayerUpdate", p) end
+    local hurt = p.building ~= nil and p.building.toxic == true
+    if hurt then p.hurt = p.hurt + 1 end
+    G.fire("OnTick")
+    G.clock = G.clock + 16
+    return hurt
+end
+
+-- Heure pleine dans l'ordre mesuré (solo et serveur, 42.23.0) : image N, EveryHours puis OnTick ; image N+1, les
+-- générateurs passent l'heure, puis le personnage, puis OnTick. Retourne vrai si le personnage a été blessé.
+local function fullHour(G, gens, p, remote)
+    G.fire("EveryHours")
+    G.fire("OnTick")
+    G.clock = G.clock + 16
+    for _, g in ipairs(gens) do G.generatorHour(g) end
+    return hurtFrame(G, p, remote)
+end
+
+-- Un joueur allume (ou éteint) un générateur : l'action du jeu, exécutée par le serveur (ou le solo).
+local function switch(G, gen, on, p)
+    local a = setmetatable({ generator = gen, activate = on, character = p }, { __index = G.ISActivateGenerator })
+    return a:complete()
 end
 
 -- ============================================================================ les cas
@@ -506,6 +569,193 @@ case("serveur : fumées, charge, registre", function()
     g3.index = -1; g2.index = -1
     G.fire("OnTick")
     check(S.known["60,60,0"] == nil and S.known["50,50,0"] == nil, "générateurs retirés oubliés")
+end)
+
+case("solo : heures pleines sans fumées (masque, allumage, garde)", function()
+    local G, gen, p, b, sq = setup("solo")
+    p.building = b
+    table.insert(G.processList, gen)
+    G.fire("LoadGridsquare", sq)
+    gen.fuel = 10; gen.md.RGEN_fuel = 10
+    -- allumage : le jeu rend le bâtiment toxique (setActivated), effacé dans la foulée
+    switch(G, gen, true, p)
+    check(gen.activated and b.setTrue == 1, "allumage : le jeu pose le drapeau")
+    check(b.toxic == false, "allumage : fumées effacées tout de suite (ISActivateGenerator.complete)")
+    -- 24 heures pleines : le drapeau n'est plus posé du tout, personne n'est blessé
+    local hurts = 0
+    for _ = 1, 24 do
+        if fullHour(G, { gen }, p) then hurts = hurts + 1 end
+        check(not sq.props:has("exterior"), "case rendue après chaque heure pleine")
+    end
+    check(hurts == 0 and p.hurt == 0, "aucune blessure en 24 heures pleines (" .. hurts .. ")")
+    check(b.setTrue == 1, "le drapeau n'est plus posé aux heures pleines (" .. b.setTrue .. " fois en tout)")
+    -- garde du personnage : un drapeau venu quand même (rattrapage au chargement) est effacé avant la blessure
+    b.toxic = true
+    check(hurtFrame(G, p) == false and b.toxic == false, "garde : drapeau effacé avant la blessure")
+    -- générateur éteint : on ne touche à rien
+    switch(G, gen, false, p)
+    b.toxic = true
+    check(hurtFrame(G, p) == true, "générateur éteint : fumées d'ailleurs gardées")
+    b.toxic = false
+end)
+
+case("serveur : masque horaire, la copie du joueur n'est pas blessée", function()
+    local G, gen, p, b, sq = setup("server")
+    local S = G.RayGenerator.Server
+    p.building = b
+    table.insert(G.processList, gen)
+    G.fire("LoadGridsquare", sq)
+    switch(G, gen, true, p)
+    check(b.toxic == false, "allumage effacé sur le serveur")
+    -- la copie du joueur (pas d'OnPlayerUpdate sur un serveur dédié)
+    local hurts = 0
+    for _ = 1, 10 do if fullHour(G, { gen }, p, true) then hurts = hurts + 1 end end
+    check(hurts == 0 and b.setTrue == 1, "10 heures pleines : copie du joueur jamais blessée, aucun drapeau (" .. hurts .. ")")
+    -- le masque ne dure que deux ticks
+    G.fire("EveryHours")
+    check(sq.props:has("exterior") and #S.masked == 1, "EveryHours : case marquée « extérieur »")
+    G.fire("OnTick")
+    check(sq.props:has("exterior"), "toujours marquée au tick de l'heure")
+    G.fire("OnTick")
+    check(not sq.props:has("exterior") and #S.masked == 0, "rendue deux ticks plus tard")
+    -- une case déjà « extérieur » (dans un bâtiment) n'est pas touchée, ni avant ni après
+    local porch = G.newSquare(14, 20, 0, b, true)
+    local g2 = G.newGenerator("RayGenerator.RayGenerator", porch)
+    g2.activated = true
+    table.insert(G.processList, g2)
+    G.fire("EveryHours"); G.fire("OnTick"); G.fire("OnTick")
+    check(porch.props:has("exterior"), "case déjà « extérieur » : gardée telle quelle")
+    -- éteint, ou sans bâtiment : rien à masquer
+    local lone = G.newSquare(70, 70, 0, nil, false)
+    local g3 = G.newGenerator("RayGenerator.RayGenerator", lone)
+    g3.activated = true
+    table.insert(G.processList, g3)
+    gen.activated = false
+    G.fire("EveryHours")
+    check(not sq.props:has("exterior"), "générateur éteint : case pas marquée")
+    check(not lone.props:has("exterior"), "pas de bâtiment : case pas marquée")
+    G.fire("OnTick"); G.fire("OnTick")
+    gen.activated = true
+    -- un générateur à essence dans le même bâtiment garde ses fumées (sa case n'est pas marquée)
+    local vsq = G.newSquare(11, 20, 0, b, false)
+    local vg = G.newGenerator("Base.Generator", vsq)
+    vg.activated = true
+    table.insert(G.processList, vg)
+    fullHour(G, { gen, vg }, p, true)
+    check(b.toxic == true and not vsq.props:has("exterior"), "générateur à essence : fumées gardées")
+    vg.activated = false
+    S.gasCache = {}
+    G.fire("OnTick")
+    check(b.toxic == false, "essence éteinte : effacées")
+    -- option NoFumes coupée : pas de masque, le jeu pose le drapeau
+    G.SandboxVars.RayGenerator.NoFumes = false
+    fullHour(G, { gen }, p, true)
+    check(b.toxic == true, "NoFumes coupée : fumées du jeu gardées")
+    G.SandboxVars.RayGenerator.NoFumes = nil
+    S.gasCache = {}
+    G.fire("OnTick")
+    -- un générateur posé dans la dernière minute (pas encore relu par EveryOneMinute) est masqué aussi
+    local b2 = G.newBuilding()
+    local nsq = G.newSquare(90, 90, 0, b2, false)
+    local g4 = G.newGenerator("RayGenerator.RayGenerator", nsq)
+    g4.activated = true
+    table.insert(G.processList, g4)
+    local p2 = G.newPlayer(); p2.building = b2
+    check(fullHour(G, { g4 }, p2, true) == false and b2.setTrue == 0, "générateur tout juste posé : masqué dès l'heure suivante")
+end)
+
+case("serveur : allumer un générateur à essence le fait recompter", function()
+    local G, gen, p, b, sq = setup("server")
+    local S = G.RayGenerator.Server
+    table.insert(G.processList, gen)
+    G.fire("LoadGridsquare", sq)
+    switch(G, gen, true, p)
+    G.fire("OnTick")                       -- cache : pas d'essence dans ce bâtiment
+    local vg = G.newGenerator("Base.Generator", G.newSquare(11, 20, 0, b, false))
+    table.insert(G.processList, vg)
+    switch(G, vg, true, p)
+    check(b.toxic == true, "générateur à essence allumé : drapeau posé par le jeu")
+    G.fire("OnTick")
+    check(b.toxic == true, "fumées gardées dès le tick suivant (bâtiment recompté)")
+    -- un générateur à essence posé sur une case « extérieur » ne rend pas le bâtiment toxique : il ne compte pas
+    switch(G, vg, false, p)
+    local esq = G.newSquare(15, 20, 0, b, true)
+    local eg = G.newGenerator("Base.Generator", esq)
+    eg.activated = true
+    table.insert(G.processList, eg)
+    S.gasCache = {}
+    b.toxic = true
+    G.fire("OnTick")
+    check(b.toxic == false, "générateur à essence sur une case « extérieur » : ne compte pas")
+end)
+
+case("joueur : garde du personnage (fumées reçues du serveur)", function()
+    local G, gen, p, b, sq = setup("client")
+    local RG = G.RayGenerator
+    p.building = b
+    gen.activated = true
+    table.insert(G.processList, gen)
+    -- le serveur a posé le drapeau (paquet) : effacé chez le joueur avant la blessure
+    b.toxic = true
+    check(hurtFrame(G, p) == false and b.toxic == false, "drapeau reçu : effacé avant la blessure")
+    -- générateur à essence dans le bâtiment : fumées gardées, sans relire les objets à chaque image
+    local vg = G.newGenerator("Base.Generator", G.newSquare(11, 20, 0, b, false))
+    vg.activated = true
+    table.insert(G.processList, vg)
+    b.toxic = true
+    local calls = G.processCalls
+    for _ = 1, 30 do hurtFrame(G, p) end
+    check(b.toxic == true and p.hurt == 30, "essence : fumées gardées chez le joueur")
+    check(G.processCalls - calls <= 2, "essence : objets relus au plus une fois par seconde (" .. (G.processCalls - calls) .. ")")
+    vg.activated = false
+    G.clock = G.clock + 1100
+    hurtFrame(G, p)
+    check(b.toxic == false, "essence éteinte : effacées")
+    -- bâtiment toxique sans générateur à rayons allumé : rien, et peu de relectures
+    gen.activated = false
+    b.toxic = true
+    calls = G.processCalls
+    p.hurt = 0
+    for _ = 1, 30 do hurtFrame(G, p) end
+    check(b.toxic == true and p.hurt == 30, "générateur à rayons éteint : on ne touche à rien")
+    check(G.processCalls - calls <= 2, "sans générateur à rayons : objets relus au plus une fois par seconde (" .. (G.processCalls - calls) .. ")")
+    gen.activated = true
+    -- un générateur à rayons d'un autre bâtiment ne compte pas
+    local b2 = G.newBuilding()
+    p.building = b2
+    b2.toxic = true
+    G.clock = G.clock + 1100
+    hurtFrame(G, p)
+    check(b2.toxic == true, "autre bâtiment : drapeau gardé")
+    -- un générateur à rayons posé depuis la dernière lecture est trouvé (au plus une seconde après)
+    local g2 = G.newGenerator("RayGenerator.RayGenerator", G.newSquare(30, 30, 0, b2, false))
+    g2.activated = true
+    table.insert(G.processList, g2)
+    G.clock = G.clock + 1100
+    hurtFrame(G, p)
+    check(b2.toxic == false, "générateur tout juste posé : trouvé, drapeau effacé")
+    -- option NoFumes coupée : pas de garde
+    G.SandboxVars.RayGenerator.NoFumes = false
+    b2.toxic = true
+    G.clock = G.clock + 1100
+    hurtFrame(G, p)
+    check(b2.toxic == true, "NoFumes coupée : pas de garde")
+    G.SandboxVars.RayGenerator.NoFumes = nil
+    check(RG.guardPlayer ~= nil, "garde définie dans le fichier partagé")
+end)
+
+case("solo : générateur à essence éteint, garde tout de suite", function()
+    local G, gen, p, b, sq = setup("solo")
+    p.building = b
+    table.insert(G.processList, gen)
+    G.fire("LoadGridsquare", sq)
+    switch(G, gen, true, p)
+    local vg = G.newGenerator("Base.Generator", G.newSquare(11, 20, 0, b, false))
+    table.insert(G.processList, vg)
+    switch(G, vg, true, p)
+    check(hurtFrame(G, p) == true, "essence allumée : fumées (et blessure)")
+    switch(G, vg, false, p)
+    check(hurtFrame(G, p) == false and b.toxic == false, "essence éteinte : effacées avant la blessure suivante")
 end)
 
 case("joueur : le dossier server/ ne fait rien", function()
@@ -781,7 +1031,7 @@ local MUTATIONS = {
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    if RG.isRayGenerator(self.generator) then return false end\n    return vanillaAddFuelIsValid(self)", "    return vanillaAddFuelIsValid(self)" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    if RG.isRayGenerator(self.generator) then return false end\n    return vanillaAddFuelComplete(self)", "    return vanillaAddFuelComplete(self)" },
     { "server/RayGenerator/RGEN_Server.lua", "if isClient() then return end", "" },
-    { "server/RayGenerator/RGEN_Server.lua", "\n                and not RG.isFumelessCore(o) then", " then" },
+    { "shared/RayGenerator/RGEN_Core.lua", "\n                and not RG.isFumelessCore(o) then", " then" },
     { "shared/RayGenerator/RGEN_Core.lua", "return not (vars ~= nil and vars.CoreEnabled == false)", "return true" },
     { "shared/RayGenerator/RGEN_Core.lua", "if obj:getGeneratorItemType() ~= RG.KV_CORE then return false end", "" },
     { "server/RayGenerator/RGEN_Server.lua", "        if gas then return false end\n", "" },
@@ -790,7 +1040,7 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Server.lua", "untilTick = S.tick + S.CACHE_TICKS", "untilTick = S.tick - 1" },
     { "server/RayGenerator/RGEN_Server.lua", "if not RG.isRayGenerator(gen) then return false end", "" },
     { "server/RayGenerator/RGEN_Server.lua", "Events.LoadGridsquare.Add(S.onLoadGridsquare)", "" },
-    { "server/RayGenerator/RGEN_Server.lua", "            S.known[k] = nil\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "do S.known[k] = nil end", "do end" },
     { "client/RayGenerator/RGEN_Client.lua", "    if RG.isRayGenerator(generator) then return end\n    return vanillaOnAddFuel", "    return vanillaOnAddFuel" },
     { "client/RayGenerator/RGEN_Client.lua", "if fit < 1 then", "if fit < 0 then" },
     { "client/RayGenerator/RGEN_Client.lua", "            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items:get(i))\n", "" },
@@ -803,6 +1053,33 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Loot.lua", '{ 3, "RadioFactoryComponents" },', '{ 3, "RadioFactoryComponent" },' },
     { "server/RayGenerator/RGEN_Loot.lua", '    ["RayGenerator.RayCellBox"] = {', '    ["RayGenerator.RayCellBx"] = {' },
     { "client/RayGenerator/RGEN_Client.lua", 'getText("ContextMenu_RGEN_InsertAll", n)', 'getText("ContextMenu_RGEN_Fill", n)' },
+    -- 0.2.5 : fumées
+    { "shared/RayGenerator/RGEN_Core.lua", "Events.OnPlayerUpdate.Add(RG.guardPlayer)", "" },
+    { "shared/RayGenerator/RGEN_Core.lua", "    if not RG.noFumes() then return end\n    RG.clearBuilding", "    RG.clearBuilding" },
+    { "shared/RayGenerator/RGEN_Core.lua", "if not RG.rayIn(building) or RG.realFumes(building) then return false end", "if RG.realFumes(building) then return false end" },
+    { "shared/RayGenerator/RGEN_Core.lua", "if not RG.rayIn(building) or RG.realFumes(building) then return false end", "if not RG.rayIn(building) then return false end" },
+    { "shared/RayGenerator/RGEN_Core.lua", "g:getObjectIndex() ~= -1 and g:isActivated() and sq:getBuilding() == building", "g:getObjectIndex() ~= -1 and sq:getBuilding() == building" },
+    { "shared/RayGenerator/RGEN_Core.lua", "g:isActivated() and sq:getBuilding() == building then return true end", "g:isActivated() then return true end" },
+    { "shared/RayGenerator/RGEN_Core.lua", "    if RG.seenAt ~= nil and now - RG.seenAt < RG.RESCAN_MS then return false end\n", "" },
+    { "shared/RayGenerator/RGEN_Core.lua", "    RG.loadedGenerators()\n    return seenIn(building)", "    return seenIn(building)" },
+    { "shared/RayGenerator/RGEN_Core.lua", "RG.fumesUntil[building] = now + RG.RESCAN_MS", "RG.fumesUntil[building] = now - 1" },
+    { "shared/RayGenerator/RGEN_Core.lua", " and not sq:getProperties():has(IsoFlagType.exterior) then", " then" },
+    { "shared/RayGenerator/RGEN_Core.lua", "    building:setToxic(false)\n    return true", "    return true" },
+    { "server/RayGenerator/RGEN_Server.lua", "                props:set(IsoFlagType.exterior)\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "        if S.maskLeft == 0 then S.unmaskSquares() end\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "S.MASK_TICKS = 2", "S.MASK_TICKS = 1" },
+    { "server/RayGenerator/RGEN_Server.lua", "Events.EveryHours.Add(S.maskSquares)", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "            if not props:has(IsoFlagType.exterior) then", "            if true then" },
+    { "server/RayGenerator/RGEN_Server.lua", "gen:getObjectIndex() ~= -1 and gen:isActivated() and sq:getBuilding() ~= nil then", "gen:getObjectIndex() ~= -1 and sq:getBuilding() ~= nil then" },
+    { "server/RayGenerator/RGEN_Server.lua", "gen:isActivated() and sq:getBuilding() ~= nil then\n            local props", "gen:isActivated() then\n            local props" },
+    { "server/RayGenerator/RGEN_Server.lua", "    if not RG.noFumes() then return 0 end\n    S.scan()", "    S.scan()" },
+    { "server/RayGenerator/RGEN_Server.lua", "    S.scan()                      -- un", "    -- un" },
+    { "server/RayGenerator/RGEN_Server.lua", "    for i = 1, n do S.masked[i]:getProperties():unset(IsoFlagType.exterior) end\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "S.wrapActivateGenerator()\nEvents", "Events" },
+    { "server/RayGenerator/RGEN_Server.lua", "            S.gasCache[b] = nil\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "            RG.fumesUntil[b] = nil\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "if RG.isRayGenerator(gen) and gen:isActivated() and S.register(gen) then S.clearFumes(gen) end", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "    return RG.otherFumes(building)", "    return false" },
 }
 
 if arg and arg[1] == "--mutations" then
@@ -810,8 +1087,18 @@ if arg and arg[1] == "--mutations" then
     assert(runAll() == 0, "le banc doit d'abord passer sans mutation")
     local survived = 0
     for i, m in ipairs(MUTATIONS) do
-        MUTATION = m
-        local f = runAll()
+        -- une mutation dont le texte n'est plus dans le fichier ne teste rien : elle compte comme survivante
+        local text = readFile(LUA .. m[1])
+        local a = text:find(m[2], 1, true)
+        local twice = a and text:find(m[2], a + 1, true)
+        local f
+        if not a or twice then
+            f = 0
+            print(string.format("  %s %2d", a and "EN DOUBLE" or "INTROUVABLE", i))
+        else
+            MUTATION = m
+            f = runAll()
+        end
         if f == 0 then
             survived = survived + 1
             print(string.format("  SURVIT %2d  %s : %s", i, m[1], m[2]:gsub("\n", " ")))

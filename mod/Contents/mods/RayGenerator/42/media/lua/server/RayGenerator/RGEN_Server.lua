@@ -3,10 +3,17 @@
 -- 1. Pas de fumées. Le jeu rend un bâtiment « toxique » quand un générateur y tourne : à l'allumage et à
 --    chaque heure de jeu (IsoGenerator.setActivated et IsoGenerator.update, jeu 42.22.2 ; seul IsoGenerator
 --    appelle IsoBuilding.setToxic). Dans un bâtiment toxique, un personnage sans masque se fatigue puis perd de
---    la vie (IsoGameCharacter.updateInternal). À chaque tick, si un générateur à rayons allumé est dans un
---    bâtiment toxique et qu'AUCUN autre générateur qui fume n'y tourne (à essence ; le Cœur du Visiteur de Knox
---    Visitor ne compte pas tant qu'il est sans fumées : RG.isFumelessCore), on enlève le drapeau
---    (setToxic(false) prévient tous les joueurs). Le drapeau ne reste donc posé qu'un tick par heure.
+--    la vie (IsoGameCharacter.updateInternal). Depuis la 0.2.5 (voir aussi RGEN_Core.lua) :
+--    a. le jeu ne pose plus le drapeau à l'heure pleine : la case de chaque générateur à rayons allumé dans un
+--       bâtiment est marquée « extérieur » de EveryHours jusqu'à deux ticks plus tard (masque horaire, plus bas) ;
+--    b. celui qui viendrait quand même (allumage, rattrapage au chargement) est effacé dès qu'un joueur allume le
+--       générateur (ISActivateGenerator.complete) et à chaque tick, si AUCUN autre générateur qui fume n'y tourne
+--       (à essence ; le Cœur du Visiteur de Knox Visitor ne compte pas tant qu'il est sans fumées :
+--       RG.isFumelessCore) ; setToxic(false) prévient tous les joueurs ;
+--    c. chaque personnage est protégé juste avant sa mise à jour (OnPlayerUpdate, RGEN_Core.lua).
+--    Jusqu'à la 0.2.4, seul l'effacement à chaque tick existait : le drapeau restait une image par heure, assez
+--    pour que le serveur blesse sa copie du joueur (il ne lance pas OnPlayerUpdate) d'environ 12 points au haut du
+--    torse à chaque heure pleine (mesuré sur le Cœur du Visiteur, même code du jeu, 42.23.0, 15/12/2026). D'où le a.
 -- 2. Rien d'autre que des cellules. Le serveur garde la dernière charge connue (ModData RGEN_fuel). La charge
 --    ne doit que baisser (consommation calculée par le jeu, sur le serveur) ou monter par l'action « Insérer
 --    des cellules » (qui met RGEN_fuel à jour). Toute autre hausse (essence versée par un joueur modifié,
@@ -49,16 +56,7 @@ end
 
 -- Un autre générateur qui fume (ni à rayons, ni Cœur du Visiteur sans fumées) allumé dans ce bâtiment ?
 function S.otherGeneratorRunning(building)
-    local list = getCell():getProcessIsoObjects()
-    for i = 0, list:size() - 1 do
-        local o = list:get(i)
-        if o and instanceof(o, "IsoGenerator") and o:isActivated() and not RG.isRayGenerator(o)
-                and not RG.isFumelessCore(o) then
-            local sq = o:getSquare()
-            if sq and sq:getBuilding() == building then return true end
-        end
-    end
-    return false
+    return RG.otherFumes(building)
 end
 
 function S.clearFumes(gen)
@@ -95,7 +93,70 @@ function S.checkFuel(gen)
     return false
 end
 
+-- Masque horaire (0.2.5). Le générateur du jeu ne rend son bâtiment toxique que si sa case n'est pas « extérieur »
+-- (IsoGenerator.update lit IsoGridSquare.getProperties():has(IsoFlagType.exterior)). Ordre mesuré (solo et serveur,
+-- 42.23.0) : EveryHours tourne dans l'image N, le générateur passe l'heure dans l'image N+1. La case de chaque
+-- générateur à rayons allumé d'un bâtiment est marquée « extérieur » à EveryHours, puis rendue deux ticks plus tard :
+-- le drapeau n'est plus posé du tout (ni paquet, ni icône, ni blessure, même sur la copie du joueur que tient le
+-- serveur). Une case déjà « extérieur » n'est pas touchée. Un générateur à essence garde ses fumées (sa case n'est
+-- pas marquée).
+S.MASK_TICKS = 2
+S.masked = {}
+S.maskLeft = 0
+
+function S.unmaskSquares()
+    local n = #S.masked
+    for i = 1, n do S.masked[i]:getProperties():unset(IsoFlagType.exterior) end
+    S.masked = {}
+    S.maskLeft = 0
+    return n
+end
+
+-- Retourne le nombre de cases marquées.
+function S.maskSquares()
+    S.unmaskSquares()
+    if not RG.noFumes() then return 0 end
+    S.scan()                      -- un générateur posé dans la dernière minute compte aussi
+    for _, gen in pairs(S.known) do
+        local sq = gen:getSquare()
+        if sq and gen:getObjectIndex() ~= -1 and gen:isActivated() and sq:getBuilding() ~= nil then
+            local props = sq:getProperties()
+            if not props:has(IsoFlagType.exterior) then
+                props:set(IsoFlagType.exterior)
+                S.masked[#S.masked + 1] = sq
+            end
+        end
+    end
+    if #S.masked > 0 then S.maskLeft = S.MASK_TICKS end
+    return #S.masked
+end
+
+-- Un joueur allume ou éteint un générateur (action du jeu ISActivateGenerator, exécutée par le serveur). Le
+-- bâtiment est recompté (un générateur à essence allumé à l'instant garde ses fumées) ; un générateur à rayons
+-- allumé rend le bâtiment toxique tout de suite (setActivated) : il est connu et ses fumées effacées dans la foulée.
+function S.wrapActivateGenerator()
+    if ISActivateGenerator == nil or S.wrappedActivate then return end
+    local original = ISActivateGenerator.complete
+    ISActivateGenerator.complete = function(self)
+        local r = original(self)
+        local gen = self.generator
+        local sq = gen and gen:getSquare()
+        local b = sq and sq:getBuilding()
+        if b then
+            S.gasCache[b] = nil
+            RG.fumesUntil[b] = nil
+            if RG.isRayGenerator(gen) and gen:isActivated() and S.register(gen) then S.clearFumes(gen) end
+        end
+        return r
+    end
+    S.wrappedActivate = true
+end
+
 function S.onTick()
+    if S.maskLeft > 0 then
+        S.maskLeft = S.maskLeft - 1
+        if S.maskLeft == 0 then S.unmaskSquares() end
+    end
     S.tick = S.tick + 1
     local gone = nil
     for k, gen in pairs(S.known) do
@@ -130,6 +191,8 @@ function S.onLoadGridsquare(sq)
     end
 end
 
+S.wrapActivateGenerator()
 Events.OnTick.Add(S.onTick)
 Events.EveryOneMinute.Add(S.scan)
+Events.EveryHours.Add(S.maskSquares)
 Events.LoadGridsquare.Add(S.onLoadGridsquare)

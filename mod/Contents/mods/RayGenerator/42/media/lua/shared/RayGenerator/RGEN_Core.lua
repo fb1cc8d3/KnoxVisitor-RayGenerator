@@ -141,3 +141,103 @@ end
 function RG.rememberFuel(gen)
     gen:getModData().RGEN_fuel = gen:getFuel()
 end
+
+---------------------------------------------------------------------------------------------------
+-- Fumées (0.2.5). Le jeu rend toxique le bâtiment d'un générateur allumé à l'intérieur, à l'allumage puis à chaque
+-- heure pleine (IsoGenerator.update, serveur ou solo ; IsoBuilding.setToxic l'envoie aux joueurs, qui le posent chez
+-- eux). Tant que le drapeau est posé, chaque mise à jour du personnage lui ôte de la santé à la tête et au haut du
+-- torse (IsoGameCharacter, sauf masque). Ordre mesuré dans une image (jeu 42.23.0, 15/12/2026) : générateur
+-- (drapeau posé), puis mise à jour du personnage (OnPlayerUpdate, PUIS la blessure), puis OnTick. Effacé à chaque
+-- tick (0.2.4 et avant), le drapeau blessait donc quand même une image par heure ; sur un serveur, la copie du joueur
+-- que tient le serveur perdait environ 12 points au haut du torse à chaque heure pleine (même défaut mesuré sur le
+-- Cœur du Visiteur de Knox Visitor, docs/technique.md).
+-- Le serveur (et le solo) empêche le jeu de poser le drapeau à l'heure pleine (masque horaire, RGEN_Server.lua) et
+-- efface ce qui viendrait quand même. Ici, en plus, le personnage est protégé : le drapeau est effacé dans
+-- OnPlayerUpdate (solo, et chaque joueur pour son personnage ; un serveur dédié ne lance pas OnPlayerUpdate). Jamais
+-- si un générateur qui fume tourne aussi dans le bâtiment : ses fumées restent.
+
+RG.RESCAN_MS = 1000     -- un bâtiment toxique sans générateur à rayons connu fait relire les objets au plus une fois par seconde
+
+RG.seen = {}            -- générateurs à rayons chargés dans ce processus (relus au plus une fois par seconde)
+RG.seenAt = nil         -- heure (getTimestampMs) de la dernière lecture
+RG.fumesUntil = {}      -- [bâtiment] = heure jusqu'à laquelle un générateur qui fume y est réputé allumé
+
+-- Les générateurs à rayons chargés (serveur : autour de tous les joueurs ; joueur et solo : autour du joueur).
+function RG.loadedGenerators()
+    local out = {}
+    local list = getCell():getProcessIsoObjects()
+    for i = 0, list:size() - 1 do
+        local o = list:get(i)
+        if RG.isRayGenerator(o) and o:getSquare() ~= nil then out[#out + 1] = o end
+    end
+    RG.seen = out
+    RG.seenAt = getTimestampMs()
+    return out
+end
+
+local function seenIn(building)
+    for i = 1, #RG.seen do
+        local g = RG.seen[i]
+        local sq = g:getSquare()
+        if sq ~= nil and g:getObjectIndex() ~= -1 and g:isActivated() and sq:getBuilding() == building then return true end
+    end
+    return false
+end
+
+-- Un générateur à rayons allumé dans ce bâtiment ? Un générateur pas encore vu (posé ou chargé depuis la dernière
+-- lecture) est trouvé en relisant les objets, au plus une fois par seconde.
+function RG.rayIn(building)
+    if seenIn(building) then return true end
+    local now = getTimestampMs()
+    if RG.seenAt ~= nil and now - RG.seenAt < RG.RESCAN_MS then return false end
+    RG.loadedGenerators()
+    return seenIn(building)
+end
+
+-- Un générateur qui fume (ni à rayons, ni Cœur du Visiteur sans fumées) allumé à l'intérieur de ce bâtiment ? Une
+-- case « extérieur » ne rend pas le bâtiment toxique (IsoGenerator.update) : un générateur posé là ne compte pas.
+function RG.otherFumes(building)
+    local list = getCell():getProcessIsoObjects()
+    for i = 0, list:size() - 1 do
+        local o = list:get(i)
+        if o and instanceof(o, "IsoGenerator") and o:isActivated() and not RG.isRayGenerator(o)
+                and not RG.isFumelessCore(o) then
+            local sq = o:getSquare()
+            if sq and sq:getBuilding() == building and not sq:getProperties():has(IsoFlagType.exterior) then
+                return true
+            end
+        end
+    end
+    return false
+end
+
+-- Comme otherFumes, mais un « oui » est gardé une seconde : un personnage qui reste près d'un générateur à essence
+-- ne fait pas relire les objets à chaque image. Un « non » n'est jamais gardé (il mène à effacer, une seule fois).
+function RG.realFumes(building)
+    local now = getTimestampMs()
+    local untilMs = RG.fumesUntil[building]
+    if untilMs ~= nil and now < untilMs then return true end
+    if RG.otherFumes(building) then
+        RG.fumesUntil[building] = now + RG.RESCAN_MS
+        return true
+    end
+    RG.fumesUntil[building] = nil
+    return false
+end
+
+-- Efface les fumées d'un bâtiment toxique qui ne viennent que d'un générateur à rayons. Vrai si elles sont effacées.
+function RG.clearBuilding(building)
+    if building == nil or not building:isToxic() then return false end
+    if not RG.rayIn(building) or RG.realFumes(building) then return false end
+    building:setToxic(false)
+    return true
+end
+
+-- Juste avant la blessure de la fumée (voir plus haut). Chez un joueur, l'effacement ne vaut que chez lui (pas de
+-- paquet) : le serveur efface aussi de son côté, et le renvoie.
+function RG.guardPlayer(player)
+    if not RG.noFumes() then return end
+    RG.clearBuilding(player:getCurrentBuilding())
+end
+
+Events.OnPlayerUpdate.Add(RG.guardPlayer)

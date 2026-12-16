@@ -201,8 +201,9 @@ sud, qu'aucun objet du jeu n'utilise) et lit dans l'objet du mod son bruit (4 ca
 heure de marche, contre 30 pour le rouge). Un modèle 3D est lié à cette tuile : vous voyez le bocal à la place du
 générateur rouge. Le réservoir du jeu reste le même ; chaque cellule en ajoute un vingtième, et la consommation est
 celle du jeu. « Ajouter du carburant » disparaît du menu et l'action du jeu le refuse ; « Insérer des cellules » prend
-sa place. Seul un générateur allumé rend un bâtiment toxique : à chaque instant, le serveur efface ce drapeau si un
-générateur à rayons y tourne et aucun autre générateur qui fume (à essence ; le Cœur du Visiteur seulement si son
+sa place. Seul un générateur allumé rend un bâtiment toxique, à l'allumage et à chaque heure pleine. Pour un
+générateur à rayons, le serveur empêche le jeu de poser ce drapeau à l'heure pleine, et l'efface s'il vient quand même,
+tant qu'aucun autre générateur qui fume ne tourne dans le bâtiment (à essence ; le Cœur du Visiteur seulement si son
 option « énergie sans fin » est coupée).
 
 Le détail, avec le code du jeu qui prouve chaque point : [docs/technique.md](docs/technique.md).

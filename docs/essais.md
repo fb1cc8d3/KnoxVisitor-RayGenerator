@@ -23,6 +23,16 @@ lua dev/test_raygen.lua --mutations   # chaque mutation du code du mod doit fair
   les scripts du jeu ; butin à l'usine seulement) et les fichiers de langue (chaque langue comparée à EN fichier par
   fichier, chaque clé du code Lua, chaque recette, objet et option dans les 9 dossiers, un `Mod.json` avec la
   description). Mutations : 36 attrapées sur 36.
+- 0.2.5 : 16 cas. Les fumées suivent l'ordre mesuré en jeu (42.23.0) : dans une image, `OnPlayerUpdate`, puis la
+  blessure si le bâtiment est encore toxique, puis `OnTick` ; à l'heure pleine, `EveryHours` et `OnTick` dans l'image
+  N, le générateur passe l'heure dans l'image N+1 ; sur un serveur, la copie du joueur est blessée sans
+  `OnPlayerUpdate`. Cas : heures pleines en solo (masque, allumage, garde), masque horaire sur le serveur (copie du
+  joueur jamais blessée en 10 heures, case rendue deux ticks plus tard, case déjà « extérieur », générateur éteint ou
+  sans bâtiment, générateur à essence, option coupée, générateur tout juste posé), générateur à essence allumé
+  (recompté tout de suite) ou posé sur une case « extérieur », garde chez un joueur (relectures au plus une fois par
+  seconde), générateur à essence éteint en solo. Mutations : 62 attrapées sur 62. Une mutation dont le texte n'est
+  plus dans le fichier compte maintenant comme survivante (« INTROUVABLE ») : jusqu'à la 0.2.4, elle comptait comme
+  attrapée, et l'une d'elles (oubli d'un générateur ramassé) ne testait plus rien depuis un changement du code.
 
 ## Autres contrôles
 
@@ -32,7 +42,8 @@ lua dev/test_raygen.lua --mutations   # chaque mutation du code du mod doit fair
 | README et docs : sections, liens, images, noms en jeu, version, bandeau de la série | `check_readme.py .` (skill pz-mod-docs) |
 | Fonctions Lua sous la limite de 200 variables locales de Kahlua | `kahlua_limits.py` (skill pz-mod-docs) |
 
-Contrôles de la 0.2.2 : banc 11 cas TOUT OK ; mutations 36 / 36 ; `kahlua_limits.py` et `check_readme.py` : voir le
+Contrôles de la 0.2.5 : banc 16 cas TOUT OK ; mutations 62 / 62 ; pz-modkit 0.5.94 `lint_mod` 0 erreur, 0
+avertissement ; `check_kahlua` : pire fonction 34 locales. Contrôles de la 0.2.2 : banc 11 cas TOUT OK ; mutations 36 / 36 ; `kahlua_limits.py` et `check_readme.py` : voir le
 CHANGELOG. Contrôles de la 0.2.1 : `check_translations.py` 0 erreur ; banc 10 cas TOUT OK ; mutations 33 / 33 ;
 `check_readme.py` 0 erreur.
 
@@ -50,6 +61,8 @@ Lancer le jeu avec `-debug`. Fichier à lire après un essai : `~/Zomboid/consol
 | « Insérer des cellules » : 5 cellules, « Remplir » ; cellules prises dans un sac ; plein = grisé | ✅ 2026-12-05, solo : menu « 1 cellule », « 5 cellules », « Remplir : 20 cellules » ; 5 cellules = 25 %, puis plein = 100 % ; plein = grisé (« Le générateur est plein. ») ; les cellules du sac comptées dans l'infobulle ; ⏳ cellules prises dans un sac |
 | Pas de « Ajouter du carburant » avec un bidon d'essence en main | ✅ 2026-12-05, solo (bidon plein en main : aucune option de carburant dans le menu) |
 | Allumé dans la maison : pas de fumées (pas de fatigue qui monte), fenêtre d'infos sans avertissement | ✅ 2026-12-05, solo : bâtiment pas toxique après 12 minutes de jeu, fenêtre d'infos en vert « Électrique : aucune fumée » (capture) ; fatigue pas mesurable (mode debug) |
+| Heures pleines dans la maison : le jeu ne pose plus le drapeau toxique (masque horaire, 0.2.5) ; aucune perte de santé, même pour la copie du joueur que tient le serveur | ✅ 2026-12-16, banc de pz-modkit (42.23.0, temps x40) : dédié 12 h (bob et alice à 100), hébergé 10 h (admin et alice), solo 2 sommeils de 6,3 h ; témoins sans masque : -11,9 (dédié) et -11,8 (hébergé) au haut du torse à chaque heure pleine, une mise à jour toxique par heure en solo |
+| Allumage dans la maison : le drapeau posé par le jeu est effacé tout de suite (0.2.5) | ✅ 2026-12-16, dédié : posé aussitôt par `setActivated(true)` (5/5), effacé aussitôt par l'action enveloppée (5/5), aucune perte |
 | Zombies : ne viennent pas de loin au bruit | ⏳ |
 | Recettes des cellules (pile, batterie de voiture) | ✅ 2026-12-05, solo : batterie de voiture 1,00 → 0,98 pour 4 cellules ; recette des piles possible avec une pile neuve |
 | Avec Knox Retro Ray Gun : ses cellules dans le menu | ✅ 2026-12-05, solo : « Cellule d'énergie : 3 » dans l'infobulle d'« Insérer des cellules » |
