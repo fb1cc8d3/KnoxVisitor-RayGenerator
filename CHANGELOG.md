@@ -2,7 +2,7 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
-## 0.2.5 — en préparation
+## 0.2.5 — 16/12/2026 (plus de fumées du tout)
 
 **Correction : plus de fumées du tout, même une seconde par heure.** Le jeu rend toxique le bâtiment d'un générateur
 allumé à l'intérieur, à l'allumage puis à chaque heure pleine. Jusqu'à la 0.2.4, le serveur effaçait ce drapeau à
@@ -48,6 +48,20 @@ Technique (`docs/technique.md` § 5) :
     chaque heure pleine, sans perte mesurable. Le témoin s'est réveillé au bout de 3 heures au lieu de 7 : pas relié
     aux fumées (le jeu réveille au hasard par des cauchemars, `SleepingEvent`, qui ne lit pas la toxicité).
   - Aucune erreur Lua dans les trois modes.
+- Essai refait en jeu ✅ le 16/12/2026 avec Knox Visitor 0.5.12 (même correction pour le Cœur) : trois maisons
+  voisines, l'une avec un générateur à rayons, l'autre avec le Cœur du Visiteur, la troisième avec un générateur à
+  essence (témoin), tous allumés par l'action du jeu, sans mode dieu, temps x40 :
+  - serveur dédié (Muldraugh) : 10 heures puis une nuit (alice 6,3 heures de sommeil à côté du générateur à rayons,
+    bob 7,7 heures à côté du Cœur, réveils à l'heure prévue) ; santé vue par le serveur toujours à 100 ; maisons des
+    rayons et du Cœur jamais toxiques (0 tick) ; chaque jeu n'a reçu pour elles qu'un « toxique » suivi d'un « sain »
+    0,1 seconde plus tard, à l'allumage. Témoin : maison à essence toxique tout du long (un paquet par heure pleine) ;
+    alice, envoyée dedans, perd 11,7 au torse à chaque tick, jusqu'à 0,2 ;
+  - partie hébergée (Rosewood) : 9 heures puis une nuit (7,7 heures de sommeil pour admin et alice), même résultat ;
+    témoin : alice à 0,2 au torse dans la maison à essence ;
+  - solo (Muldraugh) : deux sommeils de 6,3 heures, à côté du générateur à rayons puis du Cœur, réveils à l'heure
+    prévue, aucune mise à jour toxique, santé pleine ; témoin : 100 → 56 au torse en une heure dans la maison à
+    essence ;
+  - aucune erreur Lua.
 
 ## 0.2.4 — 06/12/2026
 

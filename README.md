@@ -11,7 +11,7 @@ Knox Ray Generator adds a home-built generator, red and chrome, put together fro
 instead of gas: **no toxic fumes**, so it can run inside your house, and zombies only hear it from 4 tiles, against
 20 to 25 for a regular generator. Better than a gas generator, but not endless.
 
-Version **0.2.4** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.5** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
