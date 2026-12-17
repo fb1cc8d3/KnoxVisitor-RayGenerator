@@ -23,9 +23,16 @@ local function validGenerator(gen)
     return gen ~= nil and gen:getObjectIndex() ~= -1 and RG.isRayGenerator(gen)
 end
 
+-- 0.2.6 : en multijoueur, le serveur retire les cellules et remplit (complete) avant que l'action ne finisse chez le
+-- joueur ; recomptées à chaque image chez lui, les cellules manquaient, l'action s'arrêtait (stop) au lieu de finir,
+-- et stop vide toute la file : la seconde action de « Remplir » (les cellules du Retro Ray Gun) disparaissait (banc
+-- du 17/12/2026, partie hébergée : 5 cellules à rayons mises, les 5 cellules d'énergie restées dans l'inventaire).
+-- Une fois l'action commencée chez un joueur, seuls le générateur et le type comptent : complete revérifie le reste
+-- sur le serveur (comme ISInsertMagazine du jeu, qui ne revérifie ses objets que hors d'un jeu de joueur).
 function RGEN_InsertCellsAction:isValid()
     if not validGenerator(self.generator) then return false end
     if not RG.isCellType(self.cellType) then return false end
+    if isClient() and self.begun then return true end
     if RG.cellsThatFit(self.generator) < 1 then return false end
     return self.character:getInventory():getCountType(self.cellType) > 0
 end
@@ -41,6 +48,7 @@ function RGEN_InsertCellsAction:update()
 end
 
 function RGEN_InsertCellsAction:start()
+    self.begun = true
     self:setActionAnim("Loot")
     self.character:SetVariable("LootPosition", "Low")
     self.character:reportEvent("EventLootItem")

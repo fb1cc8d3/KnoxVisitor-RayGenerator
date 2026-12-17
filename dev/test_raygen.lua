@@ -471,6 +471,36 @@ case("multijoueur : l'action passe du joueur au serveur", function()
     check(cgen.fuel == 0, "le joueur ne change rien lui-même")
 end)
 
+case("multijoueur : le serveur a déjà pris les cellules, l'action finit quand même chez le joueur (0.2.6)", function()
+    -- Banc du 17/12/2026 (partie hébergée) : le serveur retire les cellules (complete) avant que l'action finisse chez
+    -- le joueur ; isValid, revu à chaque image chez lui, devenait faux, l'action s'arrêtait (stop vide toute la file)
+    -- et la seconde action de « Remplir » (les cellules du Retro Ray Gun) disparaissait.
+    local C = setup("client")
+    local RG = C.RayGenerator
+    local cgen = C.newGenerator("RayGenerator.RayGenerator", C.newSquare(10, 20, 0, nil, false))
+    local cp = C.newPlayer()
+    giveCells(C, cp, RG.CELL, 4)
+    local a = C.RGEN_InsertCellsAction:new(cp, cgen, RG.CELL, 4)
+    check(a:isValid(), "valide avant de commencer")
+    a:start()
+    for _ = 1, 4 do cp.inv:Remove(cp.inv:getFirstType(RG.CELL)) end   -- le retrait envoyé par le serveur
+    cgen.fuel = 10                                                      -- et la charge, plein
+    check(a:isValid() == true, "commencée chez le joueur : reste valide sans les cellules, plein")
+    local b = C.RGEN_InsertCellsAction:new(cp, cgen, RG.CELL, 1)
+    check(b:isValid() == false, "pas encore commencée : toujours refusée sans cellule ou plein")
+    local gone = C.RGEN_InsertCellsAction:new(cp, cgen, RG.CELL, 1)
+    gone:start()
+    cgen.index = -1
+    check(gone:isValid() == false, "générateur retiré : refusée même commencée")
+    -- en solo, personne d'autre ne prend les cellules : une action commencée dont les cellules ont disparu s'arrête
+    local G, gen, p = setup("solo")
+    giveCells(G, p, G.RayGenerator.CELL, 2)
+    local s = G.RGEN_InsertCellsAction:new(p, gen, G.RayGenerator.CELL, 2)
+    s:start()
+    for _ = 1, 2 do p.inv:Remove(p.inv:getFirstType(G.RayGenerator.CELL)) end
+    check(s:isValid() == false, "solo : cellules parties en cours d'action, refusée")
+end)
+
 case("serveur : Cœur du Visiteur (Knox Visitor) dans le même bâtiment", function()
     -- Bug de la 0.2.1 : chaque mod comptait l'autre comme un générateur qui fume, et personne n'effaçait les fumées.
     local G, gen, p, b, sq = setup("server")
@@ -1025,6 +1055,8 @@ local MUTATIONS = {
     { "shared/RayGenerator/RGEN_Core.lua", "return maxFuel / RG.cellsPerTank()", "return maxFuel / 10" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "local n = math.min(want, RG.cellsThatFit(gen), inv:getCountType(self.cellType))", "local n = want" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "sendRemoveItemFromContainer(inv, cell)", "" },
+    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    if isClient() and self.begun then return true end\n", "" },
+    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "if isClient() and self.begun then return true end", "if self.begun then return true end" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    RG.rememberFuel(gen)\n", "" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "if not validGenerator(gen) or not RG.isCellType(self.cellType) then return false end", "" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "o.cellType = cellType", "o.cell_type = cellType" },

@@ -103,7 +103,11 @@ peut rater son démarrage) en environ 4 000 heures, soit environ 5 mois et demi 
   basse et son `RGEN_CellsIn` chez le joueur. Elle retire les cellules et ajoute la charge dans `complete()`, qui
   tourne en solo ou sur le serveur, jamais chez un client (vérifié : `LuaTimedActionNew.complete`,
   `NetTimedAction.set/parse`, `PZNetKahluaTableImpl.save`). Le serveur ne rappelle pas `isValid` : `complete()`
-  revérifie tout (générateur, place, cellules). `setFuel` est borné et envoyé aux joueurs (vérifié :
+  revérifie tout (générateur, place, cellules). Chez le joueur, une fois l'action commencée, `isValid` ne regarde plus
+  que le générateur et le type de cellule (0.2.6) : le serveur retire les cellules avant que l'action finisse chez le
+  joueur, et un `isValid` faux l'arrêtait (`stop`), ce qui vide toute la file d'actions ; la seconde action de
+  « Remplir » (les cellules de Knox Retro Ray Gun) disparaissait (banc du 17/12/2026, partie hébergée). `setFuel` est
+  borné et envoyé aux joueurs (vérifié :
   `IsoGenerator.setFuel`, `syncIsoObjectReceive`).
 - **L'essence est refusée partout** : `ISAddFuel.isValid` et `ISAddFuel.complete` sont enveloppés et refusent notre
   générateur, au cas où une action du jeu arriverait quand même (joueur modifié, autre mod).

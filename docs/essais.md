@@ -42,7 +42,7 @@ lua dev/test_raygen.lua --mutations   # chaque mutation du code du mod doit fair
 | README et docs : sections, liens, images, noms en jeu, version, bandeau de la série | `check_readme.py .` (skill pz-mod-docs) |
 | Fonctions Lua sous la limite de 200 variables locales de Kahlua | `kahlua_limits.py` (skill pz-mod-docs) |
 
-Contrôles de la 0.2.5 : banc 16 cas TOUT OK ; mutations 62 / 62 ; pz-modkit 0.5.94 `lint_mod` 0 erreur, 0
+Contrôles de la 0.2.6 : banc 17 cas TOUT OK ; mutations 64 / 64. Contrôles de la 0.2.5 : banc 16 cas TOUT OK ; mutations 62 / 62 ; pz-modkit 0.5.94 `lint_mod` 0 erreur, 0
 avertissement ; `check_kahlua` : pire fonction 34 locales. Contrôles de la 0.2.2 : banc 11 cas TOUT OK ; mutations 36 / 36 ; `kahlua_limits.py` et `check_readme.py` : voir le
 CHANGELOG. Contrôles de la 0.2.1 : `check_translations.py` 0 erreur ; banc 10 cas TOUT OK ; mutations 33 / 33 ;
 `check_readme.py` 0 erreur.
@@ -63,10 +63,12 @@ Lancer le jeu avec `-debug`. Fichier à lire après un essai : `~/Zomboid/consol
 | Allumé dans la maison : pas de fumées (pas de fatigue qui monte), fenêtre d'infos sans avertissement | ✅ 2026-12-05, solo : bâtiment pas toxique après 12 minutes de jeu, fenêtre d'infos en vert « Électrique : aucune fumée » (capture) ; fatigue pas mesurable (mode debug) |
 | Heures pleines dans la maison : le jeu ne pose plus le drapeau toxique (masque horaire, 0.2.5) ; aucune perte de santé, même pour la copie du joueur que tient le serveur | ✅ 2026-12-16, banc de pz-modkit (42.23.0, temps x40) : dédié 12 h (bob et alice à 100), hébergé 10 h (admin et alice), solo 2 sommeils de 6,3 h ; témoins sans masque : -11,9 (dédié) et -11,8 (hébergé) au haut du torse à chaque heure pleine, une mise à jour toxique par heure en solo |
 | Allumage dans la maison : le drapeau posé par le jeu est effacé tout de suite (0.2.5) | ✅ 2026-12-16, dédié : posé aussitôt par `setActivated(true)` (5/5), effacé aussitôt par l'action enveloppée (5/5), aucune perte |
-| Zombies : ne viennent pas de loin au bruit | ⏳ |
+| Zombies : ne viennent pas de loin au bruit | ⏳ (banc du 2026-12-17, partie hébergée : 6 zombies à 12 cases dehors, puis 3 à 6 cases dans la maison, joueurs invisibles puis à 35 cases ; ni le générateur à rayons ni le générateur du jeu (témoin) ne les attirent nettement en 80 à 120 s : l'essai ne distingue pas les deux) |
+| « Remplir » avec les cellules des deux mods, en multijoueur : toutes entrent (0.2.6) | ✅ 2026-12-17 : partie hébergée en 0.2.5, 5 cellules à rayons mises et les 5 cellules d'énergie restées (la première action s'arrêtait chez le joueur, `stop` vidait la file) ; correctif essayé à chaud (2 + 4 cellules, plein) ; 0.2.6 en dédié (3 + 3 → 3,0, filmé) et en solo (3 + 3 → 3,0, filmé) |
+| Triche : une charge montée depuis le jeu d'un joueur est annulée par le serveur | ✅ 2026-12-17, partie hébergée : base 3, alice envoie 10 (`setFuel` + `sync`) ; témoin sans le contrôle du mod : 10 partout ; avec le mod : 2,998 partout |
 | Recettes des cellules (pile, batterie de voiture) | ✅ 2026-12-05, solo : batterie de voiture 1,00 → 0,98 pour 4 cellules ; recette des piles possible avec une pile neuve |
 | Avec Knox Retro Ray Gun : ses cellules dans le menu | ✅ 2026-12-05, solo : « Cellule d'énergie : 3 » dans l'infobulle d'« Insérer des cellules » |
-| Avec Knox Visitor : 1 à 2 Cellules à rayons dans la caisse K-7 | ⏳ |
+| Avec Knox Visitor : 1 à 2 Cellules à rayons dans la caisse K-7 | ✅ 2026-12-17, serveur dédié avec toute la série : 2 Cellules à rayons dans la caisse K-7 (avec 5 Cellules d'énergie et 2 Cellules de sabre) |
 | Avec Knox Visitor : un générateur à rayons et un Cœur du Visiteur allumés dans la même maison : pas de fumées (pas de fatigue qui monte), fenêtre d'infos sans avertissement (corrigé en 0.2.2, `technique.md` § 11) | ✅ bâtiment pas toxique d'après le serveur (2026-12-05, multijoueur local) ; ⏳ fatigue et fenêtre d'infos |
 | Le carton 58-K à l'usine de radios de Louisville (12552, 3700) ; double-clic = 12 cellules ; au sol, l'aspect d'un colis | ⏳ (usine visitée le 2026-12-04, pas de carton trouvé : ≈ 9,3 % par meuble, pas encore un problème) |
 | Le nom « Knox Ray Generator » dans la liste des mods et sur la page d'options ; l'infobulle du générateur ; le nom de l'option « Accepter les cellules du Knox Retro Ray Gun » ; la description dans la liste des mods | ⏳ |

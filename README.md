@@ -11,7 +11,7 @@ Knox Ray Generator adds a home-built generator, red and chrome, put together fro
 instead of gas: **no toxic fumes**, so it can run inside your house, and zombies only hear it from 4 tiles, against
 20 to 25 for a regular generator. Better than a gas generator, but not endless.
 
-Version **0.2.5** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.6** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -158,8 +158,12 @@ player draws the 3D model, the menu and the info window.
   window says so in green; picked up and placed again, it keeps its charge; no Add fuel with a gas can in hand; the box
   gives 12 cells; the cell recipes work as described. The assembly recipe used to drain the car battery but leave it in
   your inventory: fixed in 0.2.3 (the battery is used up, seen in game). In multiplayer, in the local test the same day (a dedicated server and two games on
-  one computer): switched on next to a Visitor's Core from Knox Visitor, no toxic fumes according to the server. Not
-  yet seen in game: the noise for zombies, the 58-K box found as loot, the languages (the server side is also checked
+  one computer): switched on next to a Visitor's Core from Knox Visitor, no toxic fumes according to the server. On 2026-12-17
+  (the whole Knox series and Deadhide, a dedicated server, a hosted game and single player): Fill up with cells from
+  both mods puts them all in (fixed in 0.2.6: in multiplayer the Retro Ray Gun's cells used to stay in the
+  inventory), gas and the Ray Saber's cell refused, four full hours switched on without any fumes, a charge pushed up
+  from a player's game cancelled by the server, picked up and placed again with its charge. Not yet seen in game: the
+  noise for zombies (a bench test did not tell it apart from the game's generator), the 58-K box found as loot, the languages (the server side is also checked
   by an off-game test bench); details in the [CHANGELOG](CHANGELOG.md).
 
 Who runs what, how to test with several players (in French): [docs/multijoueur.md](docs/multijoueur.md).

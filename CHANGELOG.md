@@ -2,6 +2,46 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.6 — 17/12/2026 (« Remplir » met aussi les cellules du Retro Ray Gun en multijoueur)
+
+Publiée sur GitHub le 17/12/2026 ; pas encore envoyée sur le Workshop, qui reste en 0.2.5.
+
+**Correction.** En multijoueur, « Insérer des cellules » > « Remplir » avec des Cellules à rayons et des Cellules
+d'énergie de Knox Retro Ray Gun ne mettait que les premières : les autres restaient dans l'inventaire, sans message.
+Trouvé pendant la campagne d'essais de la série Knox et de Deadhide (banc multijoueur de pz-modkit, 17/12/2026).
+Le menu lance une action par sorte de cellule. Le serveur retire les cellules et ajoute la charge avant que l'action
+finisse chez le joueur ; chez lui, l'action recomptait les cellules à chaque image, n'en trouvait plus, et s'arrêtait
+au lieu de finir. Or un arrêt vide toute la file d'actions du joueur : la seconde action disparaissait. La charge de
+la première était bien ajoutée. Le solo n'avait pas ce défaut. Rien ne change pour un générateur déjà posé.
+
+### Ce qui change pour les joueurs
+- En multijoueur, « Remplir » met toutes les cellules acceptées, des deux mods, jusqu'au plein.
+
+### Technique
+- `shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua` : une fois l'action commencée (`start`) dans le jeu
+  d'un joueur, `isValid` ne regarde plus que le générateur et le type de cellule ; `complete()` revérifie tout sur le
+  serveur, comme avant (le jeu fait de même pour `ISInsertMagazine`).
+- `dev/test_raygen.lua` : 17 cas (1 nouveau : serveur passé avant le joueur, solo, générateur retiré), 64 mutations
+  (2 nouvelles), toutes attrapées.
+- README (anglais et français, essais), `docs/technique.md` § 4, `docs/multijoueur.md`, `docs/essais.md`.
+
+### Tests en jeu (banc multijoueur de pz-modkit, jeu 42.23.0, les 6 mods de la série et Deadhide ensemble)
+- ❌ puis ✅ Partie hébergée (admin et alice), 0.2.5 : 5 Cellules à rayons mises, les 5 Cellules d'énergie restées
+  (trace : `start`, puis `isValid` faux et `stop`) ; correctif posé à chaud dans le jeu de l'hôte : 2 Cellules à rayons
+  et 4 Cellules d'énergie mises, plein, les deux actions finies par `perform`.
+- ✅ Même partie : essence refusée (`ISAddFuel` invalide), Cellule de sabre jamais prise ; allumé quatre heures pleines
+  dans la maison (temps x40) : aucune image toxique sur le serveur ni chez l'hôte ni chez alice ; le générateur du jeu
+  au même endroit (témoin) rend la maison toxique aussitôt ; charge mise à 3, alice envoie 10 depuis son jeu : annulé
+  partout (2,998), alors que le témoin sans le contrôle du mod passe à 10 partout ; éteint, débranché, ramassé puis
+  reposé : charge gardée (2,998).
+- ✅ Serveur dédié (bob et alice), 0.2.6 : 3 Cellules à rayons et 3 Cellules d'énergie mises d'un coup (3,0), Cellule de
+  sabre restée ; filmé (`Films/KnoxVisitor-RayGenerator/campagne_01_remplir_deux_cellules_026.mov`). La caisse K-7 de
+  Knox Visitor contenait 2 Cellules à rayons.
+- ✅ Solo, 0.2.6 : la même chose (3,0), filmé ; trois heures allumé : aucune image toxique.
+- ⏳ Bruit pour les zombies : 6 zombies à 12 cases dehors, puis 3 à 6 cases dans la maison, joueurs invisibles puis
+  éloignés de 35 cases : ni le générateur à rayons ni le générateur du jeu ne les attirent nettement en 80 à 120 s ;
+  l'essai ne distingue pas les deux.
+
 ## 0.2.5 — 16/12/2026 (plus de fumées du tout)
 
 **Correction : plus de fumées du tout, même une seconde par heure.** Le jeu rend toxique le bâtiment d'un générateur

@@ -12,7 +12,7 @@ Knox Ray Generator ajoute un générateur fait maison, rouge et chrome, monté a
 aux **cellules** au lieu de l'essence : **pas de fumées toxiques**, il peut tourner dans la maison, et les zombies ne
 l'entendent qu'à 4 cases, contre 20 à 25 pour un générateur du jeu. Meilleur qu'un groupe électrogène, mais pas infini.
 
-Version **0.2.5** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.6** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -162,7 +162,11 @@ debug). Chaque joueur dessine lui-même le modèle 3D, le menu et la fenêtre d'
   donne 12 cellules ; recettes des cellules conformes. La recette d'assemblage vidait la batterie de voiture sans la
   retirer de l'inventaire : corrigé en 0.2.3 (la batterie est consommée, vu en jeu). En multijoueur, lors de l'essai local du même jour (un serveur dédié
   et deux jeux sur un même ordinateur) : allumé à côté d'un Cœur du Visiteur de Knox Visitor, pas de fumées toxiques
-  d'après le serveur. Pas encore vus en jeu : le bruit pour les zombies, le carton 58-K trouvé dans le butin, les
+  d'après le serveur. Le 17/12/2026 (toute la série Knox et Deadhide, serveur dédié, partie hébergée et solo) :
+  « Remplir » avec les cellules des deux mods les met toutes (corrigé en 0.2.6 : en multijoueur, les cellules du Retro
+  Ray Gun restaient dans l'inventaire), essence et cellule du Ray Saber refusées, quatre heures pleines allumé sans
+  aucune fumée, charge montée depuis le jeu d'un joueur annulée par le serveur, ramassé puis reposé avec sa charge. Pas
+  encore vus en jeu : le bruit pour les zombies (un essai du banc ne le distingue pas du générateur du jeu), le carton 58-K trouvé dans le butin, les
   langues (le côté serveur est aussi contrôlé par un banc d'essai hors jeu) ; détails dans le
   [CHANGELOG](CHANGELOG.md).
 
