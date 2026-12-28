@@ -162,6 +162,29 @@ function S.wrapActivateGenerator()
     S.wrappedActivate = true
 end
 
+-- 0.2.8 : le ramassage (action du jeu ISTakeGenerator, exécutée par le serveur) rend l'objet que donne la liste du jeu
+-- « tuile -> objet », faite une seule fois par lancement. Après une partie sans le mod, sans quitter le jeu, elle ne connaît
+-- pas le nôtre : il devenait un générateur rouge à essence. L'objet rendu est corrigé ici.
+function S.wrapTakeGenerator()
+    if ISTakeGenerator == nil or S.wrappedTake then return end
+    local original = ISTakeGenerator.complete
+    ISTakeGenerator.complete = function(self)
+        if not RG.isRayGenerator(self.generator) then return original(self) end
+        -- déjà pris par un autre joueur au même instant : le jeu ne le vérifie pas et donnait un générateur à chacun
+        if self.generator:getObjectIndex() == -1 then return false end
+        local wrong = self.generator:getGeneratorItemType()
+        if wrong == RG.ITEM then return original(self) end
+        RG.log("the game was not restarted since a save without the mod: given back as itself, not as " .. tostring(wrong))
+        local real = instanceItem
+        instanceItem = function(name, ...) return real(name == wrong and RG.ITEM or name, ...) end
+        local ok, r = pcall(original, self)
+        instanceItem = real
+        if not ok then error(r) end
+        return r
+    end
+    S.wrappedTake = true
+end
+
 function S.onTick()
     if S.maskLeft > 0 then
         S.maskLeft = S.maskLeft - 1
@@ -202,6 +225,7 @@ function S.onLoadGridsquare(sq)
 end
 
 S.wrapActivateGenerator()
+S.wrapTakeGenerator()
 Events.OnTick.Add(S.onTick)
 Events.EveryOneMinute.Add(S.scan)
 Events.EveryHours.Add(S.maskSquares)

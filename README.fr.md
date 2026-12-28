@@ -12,7 +12,7 @@ Knox Ray Generator ajoute un générateur fait maison, rouge et chrome, monté a
 aux **cellules** au lieu de l'essence : **pas de fumées toxiques**, il peut tourner dans la maison, et les zombies ne
 l'entendent qu'à 4 cases, contre 20 à 25 pour un générateur du jeu. Meilleur qu'un groupe électrogène, mais pas infini.
 
-Version **0.2.7** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.8** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -108,7 +108,8 @@ carton. Double-cliquez dessus pour le déballer en 12 cellules, même dans le no
 | **Fabriquer des cellules à rayons (batterie de voiture)** | Électricité 3 | Tournevis | 2 % de la charge d'une Batterie de voiture + 2 Pièces électroniques → 4 cellules |
 | **Déballer les cellules à rayons** | aucune | aucun | 1 Carton de cellules à rayons → 12 cellules (ou double-clic) |
 
-- Le groupe électrogène pèse 40 kg : ayez-le **en main, ou posé au sol à côté de vous** pendant la recette.
+- Le groupe électrogène pèse 40 kg : ayez-le **en main** pendant la recette. Posé au sol, il ne compte pas : reprenez-le
+  d'abord (clic droit > **Ramasser le groupe électrogène**). Les autres pièces peuvent rester au sol à côté de vous.
 - Un plein coûte 2,5 piles (ou 10 % d'une batterie de voiture) et 10 Pièces électroniques.
 - Les cellules coûtent autant que celles de Knox Retro Ray Gun.
 
@@ -168,6 +169,8 @@ debug). Chaque joueur dessine lui-même le modèle 3D, le menu et la fenêtre d'
   aucune fumée, charge montée depuis le jeu d'un joueur annulée par le serveur, ramassé puis reposé avec sa charge. Le 26/12/2026
   (solo, serveur dédié et partie hébergée) : les cellules rangées dans un sac entrent dans le générateur (corrigé en
   0.2.7 : elles restaient dans le sac). Le 28/12/2026 (mêmes trois modes) : les cellules en favori restent sur vous.
+  Le même jour (solo), ajouté à une partie sans quitter le jeu : ramassé, il reste un générateur à rayons (corrigé en 0.2.8 :
+  il devenait le générateur rouge du jeu).
   Pas encore vus en jeu : le bruit pour les zombies (un essai du banc ne le distingue pas du générateur du jeu), le carton 58-K trouvé dans le butin, les
   langues (le côté serveur est aussi contrôlé par un banc d'essai hors jeu) ; détails dans le
   [CHANGELOG](CHANGELOG.md).
@@ -176,7 +179,9 @@ Qui exécute quoi, comment tester à plusieurs : [docs/multijoueur.md](docs/mult
 
 ## Compatibilité
 
-- **Partie existante** : peut s'ajouter en cours de partie (nouveaux objets et recettes seulement) ; pas encore essayé.
+- **Partie existante** : peut s'ajouter en cours de partie (nouveaux objets et recettes seulement). Quittez le jeu et
+  relancez-le d'abord : sinon, les zombies entendent le générateur à rayons à 20 cases et il s'use comme le générateur rouge
+  du jeu.
 - **Retirer le mod** : les générateurs à rayons posés devraient redevenir des générateurs rouges du jeu ; ceux des
   inventaires et les cellules disparaissent. Faites une copie de la sauvegarde avant.
 - **Fichiers du jeu** : aucun remplacé. Quelques fonctions du menu, de l'action de remplissage et de la fenêtre des
@@ -232,7 +237,7 @@ caractères simplifiés : ceux qui manquent ne s'affichent pas, comme dans les t
 ## Questions fréquentes
 
 - **Je ne vois pas la recette ?** Il faut lire la revue (ou Électricité 8), avoir Électricité 5, et avoir un groupe
-  électrogène du jeu en main, ou posé au sol à côté de vous, avec les autres pièces à portée.
+  électrogène du jeu en main (pas posé au sol), avec les autres pièces à portée.
 - **« Insérer des cellules » est grisé ?** Le générateur est plein, ou vous n'avez pas de Cellules à rayons. Les cellules
   mises en favori (l'étoile) ne sont jamais prises : elles restent sur vous.
 - **Je ne trouve jamais la revue ?** Elle est rare exprès : voir [Où le trouver](#où-le-trouver), ou montez Électricité

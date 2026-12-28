@@ -68,9 +68,9 @@ Louisville, le seul bâtiment de ce type sur la carte »).
 
 - Catégorie Électricité de la fenêtre d'artisanat (Empaquetage pour le carton). Assembler : durée 800, 60 points
   d'expérience en Électricité ; cellules : durée 120, 5 points.
-- Le groupe électrogène du jeu pèse 40 kg : la recette a `CanBeDoneFromFloor` (`RGEN_Recipes.txt`), donc il peut être
-  **en main, ou posé au sol à côté de vous** (le jeu prend alors les ingrédients au sol sans les mettre dans
-  l'inventaire : `ISWidgetHandCraftControl.lua`, `ISCraftAction.lua`, 42.22.2 ; ⏳ pas encore vu en jeu), avec les
-  autres pièces à portée. Le générateur à rayons pèse aussi 40 kg.
+- Le groupe électrogène du jeu pèse 40 kg : ayez-le **en main**. Posé, il devient un `IsoGenerator`, que la fenêtre
+  d'artisanat ne voit pas : elle ne lit au sol que les objets (`ISInventoryPage.lua`, `getWorldObjects()`, 42.23.0, vérifié hors
+  jeu avec les classes du jeu). `CanBeDoneFromFloor` (`RGEN_Recipes.txt`) sert aux autres pièces, qui peuvent rester au sol à
+  côté de vous. Le générateur à rayons pèse aussi 40 kg.
 - Un plein coûte 2,5 piles (ou 10 % d'une batterie de voiture) et 10 Pièces électroniques.
 - Les cellules coûtent comme celles de Knox Retro Ray Gun.

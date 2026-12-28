@@ -2,7 +2,7 @@
     "Tooltip_RGEN_RayGenerator": "一台自制发电机, 红色镀铬, 出自一本50年代的杂志, 那本杂志承诺\"家家户户都有用不完的电\".<br>其实电是会用完的: 它靠电池运行 (默认充满需要20节),<br>没有废气, 几乎没有噪音. 像普通发电机一样放置和接线.",
     "Tooltip_RGEN_RayCell": "射线发电机用的电池: 默认为满电的1/20.",
     "Tooltip_RGEN_RayGeneratorMagazine": "一本50年代的DIY杂志: 一台靠电池运行的发电机的图纸.",
-    "Tooltip_RGEN_Full": "发电机已满.",
+    "Tooltip_RGEN_Full": "剩余空间装不下一整节电池.",
     "Tooltip_RGEN_NoCells": "需要射线电池 (制作 > 电工: \"制作射线电池\").",
     "Tooltip_RGEN_NoCellsRRG": "需要射线电池或射线枪的能量电池.",
     "Tooltip_RGEN_Gain": "电量: 最多 +%1%%",

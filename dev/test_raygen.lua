@@ -120,7 +120,11 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
     G.newGenerator = function(itemType, sq)
         local g = { _cls = { IsoGenerator = true, IsoObject = true }, itemType = itemType, sq = sq, fuel = 0,
                     condition = 100, activated = false, md = {}, index = 1, power = 0.02, syncs = 0, items = {} }
-        function g:getGeneratorItemType() return self.itemType end
+        -- type lu dans la liste « tuile -> objet » du jeu ; staleList : liste faite pendant une partie sans le mod, jamais refaite
+        function g:getGeneratorItemType() return G.staleList and "Base.Generator" or self.itemType end
+        local TILES = { ["RayGenerator.RayGenerator"] = "appliances_misc_01_1", ["KnoxVisitor.VisitorCore"] = "knoxvisitor_core_01_0" }
+        local tile = { getName = function() return TILES[itemType] or "appliances_misc_01_0" end }
+        function g:getSprite() return tile end
         function g:getMaxFuel() return 10.0 end
         function g:getFuel() return self.fuel end
         function g:setFuel(f) self.fuel = math.max(0, math.min(10, f)); self.syncs = self.syncs + 1 end
@@ -217,6 +221,13 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
         end
     end
     -- ISActivateGenerator (fichier shared/ du jeu, chargé partout) : complete allume ou éteint
+    -- ISTakeGenerator (idem) : complete rend l'objet que donne la liste du jeu
+    G.instanceItem = function(name) return G.newItem(name) end
+    G.ISTakeGenerator = { complete = function(self)
+        table.insert(self.taken, (G.instanceItem(self.generator:getGeneratorItemType())))
+        if self.remove then self.generator.index = -1 end
+        return true
+    end }
     G.ISActivateGenerator = G.ISBaseTimedAction:derive("ISActivateGenerator")
     function G.ISActivateGenerator:complete()
         if not self.generator then return end
@@ -395,12 +406,43 @@ end
 local CASES = {}
 local function case(name, fn) table.insert(CASES, { name = name, fn = fn }) end
 
+case("0.2.8 : partie sans le mod jouée avant, sans quitter le jeu (liste des générateurs du jeu pas refaite)", function()
+    for _, side in ipairs({ "solo", "server" }) do
+        local G, gen = setup(side)
+        local RG = G.RayGenerator
+        G.staleList = true
+        check(gen:getGeneratorItemType() == "Base.Generator", side .. " : banc, la liste du jeu devrait ignorer le nôtre")
+        check(RG.isRayGenerator(gen), side .. " : générateur à rayons pas reconnu")
+        local core = G.newGenerator("KnoxVisitor.VisitorCore", nil)
+        check(RG.isFumelessCore(core) and not RG.isRayGenerator(core), side .. " : Coeur du Visiteur pas reconnu")
+        local real, taken = G.instanceItem, {}
+        G.ISTakeGenerator.complete({ generator = gen, taken = taken })
+        check(taken[1].fullType == RG.ITEM, side .. " : ramassé en " .. tostring(taken[1].fullType))
+        check(G.instanceItem == real, side .. " : instanceItem pas remis en place")
+        G.ISTakeGenerator.complete({ generator = G.newGenerator("Base.Generator", nil), taken = taken })
+        check(taken[2].fullType == "Base.Generator", side .. " : générateur du jeu changé en générateur à rayons")
+        local okTake = pcall(G.ISTakeGenerator.complete, { generator = gen })
+        check(not okTake and G.instanceItem == real, side .. " : erreur du ramassage avalée ou instanceItem détourné")
+        G.staleList = false
+        G.ISTakeGenerator.complete({ generator = gen, taken = taken })
+        check(taken[3].fullType == RG.ITEM, side .. " : ramassage ordinaire")
+        for _, stale in ipairs({ false, true }) do   -- deux joueurs qui le ramassent au même instant : un seul l'obtient
+            G.staleList = stale
+            local two = {}
+            gen.index = 0
+            local first = G.ISTakeGenerator.complete({ generator = gen, taken = two, remove = true })
+            local second = G.ISTakeGenerator.complete({ generator = gen, taken = two, remove = true })
+            check(first == true and second == false and #two == 1, side .. " : pris deux fois (" .. #two .. ")")
+        end
+    end
+end)
+
 case("coeur : notre générateur, cellules, place, plan", function()
     local G, gen = setup("solo")
     local RG = G.RayGenerator
     check(RG.isRayGenerator(gen), "notre générateur reconnu")
     check(not RG.isRayGenerator(G.newGenerator("Base.Generator", nil)), "générateur du jeu pas reconnu")
-    check(not RG.isRayGenerator({ getGeneratorItemType = function() return RG.ITEM end }), "objet non IsoGenerator refusé")
+    check(not RG.isRayGenerator({ getSprite = function() return gen:getSprite() end }), "objet non IsoGenerator refusé")
     check(not RG.isRayGenerator(nil), "nil refusé")
     check(RG.cellsPerTank() == 20, "20 cellules par défaut")
     check(near(RG.cellFuel(gen), 0.5), "une cellule = 0,5")
@@ -888,7 +930,13 @@ case("joueur : menu « Insérer des cellules »", function()
     local labels = {}
     for _, o in ipairs(m.options) do table.insert(labels, o.name) end
     check(#labels == 3 and labels[1] == "ContextMenu_RGEN_InsertOne" and labels[2] == "ContextMenu_RGEN_InsertN|5"
-        and labels[3] == "ContextMenu_RGEN_InsertAll|7", "choix 1 / 5 / remplir 7 : " .. table.concat(labels, ","))
+        and labels[3] == "ContextMenu_RGEN_InsertN|7", "choix 1 / 5 / 7 sur 20 : " .. table.concat(labels, ","))
+    -- 0.2.8 : « Remplir » seulement si les cellules portées font le plein (3 cellules sur 20 disaient « Remplir : 3 cellules »)
+    gen.fuel = 6.5
+    local ctx7, sub7 = menu()
+    local m7 = sub7:getSubMenu(C.addCellsMenu(0, ctx7, {}, gen).subOption)
+    check(#m7.options == 3 and m7.options[3].name == "ContextMenu_RGEN_InsertAll|7", "place pour 7, 7 cellules : remplir : " .. tostring(m7.options[3].name))
+    gen.fuel = 0
     -- 0.2.7 : la charge annoncée, juste aussi quand l'option ne divise pas 100 (30 cellules pour un plein)
     check(m.options[2].toolTip.description == "Tooltip_RGEN_Gain|25", "5 cellules sur 20 : 25 %")
     G.SandboxVars.RayGenerator.CellsPerTank = 30
@@ -897,7 +945,7 @@ case("joueur : menu « Insérer des cellules »", function()
     check(m30.options[1].toolTip.description == "Tooltip_RGEN_Gain|4" and m30.options[2].toolTip.description
         == "Tooltip_RGEN_Gain|17", "1 et 5 cellules sur 30 : 4 et 17 % : " .. tostring(m30.options[2].toolTip.description))
     G.SandboxVars.RayGenerator.CellsPerTank = nil
-    -- clic sur « remplir »
+    -- clic sur « 7 cellules »
     local o = m.options[3]
     o.onSelect(o.target, table.unpack(o.params))
     -- 0.2.7 : la marche, puis les 4 cellules du sac, puis l'action (avant : la marche vidait la file)
@@ -1193,7 +1241,14 @@ local function runAll()
 end
 
 local MUTATIONS = {
-    { "shared/RayGenerator/RGEN_Core.lua", "return obj:getGeneratorItemType() == RG.ITEM", "return true" },
+    { "shared/RayGenerator/RGEN_Core.lua", "return RG.tileOf(obj) == RG.SPRITE", "return true" },
+    { "shared/RayGenerator/RGEN_Core.lua", "return RG.tileOf(obj) == RG.SPRITE", "return obj:getGeneratorItemType() == RG.ITEM" },
+    { "shared/RayGenerator/RGEN_Core.lua", "if RG.tileOf(obj) ~= RG.KV_CORE_SPRITE then", 'if obj:getGeneratorItemType() ~= "KnoxVisitor.VisitorCore" then' },
+    { "server/RayGenerator/RGEN_Server.lua", "S.wrapTakeGenerator()\nEvents", "Events" },
+    { "server/RayGenerator/RGEN_Server.lua", "        if self.generator:getObjectIndex() == -1 then return false end\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "        if not RG.isRayGenerator(self.generator) then return original(self) end\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "        instanceItem = real\n", "" },
+    { "server/RayGenerator/RGEN_Server.lua", "        if not ok then error(r) end\n", "" },
     { "shared/RayGenerator/RGEN_Core.lua", "if n < 5 then n = 5 end", "" },
     { "shared/RayGenerator/RGEN_Core.lua", "math.floor(room / RG.cellFuel(gen) + RG.EPS)", "math.ceil(room / RG.cellFuel(gen))" },
     { "shared/RayGenerator/RGEN_Core.lua", 'RG.sandbox("RayGunCells", true) == true and ', "" },
@@ -1220,7 +1275,7 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Server.lua", "if isClient() then return end", "" },
     { "shared/RayGenerator/RGEN_Core.lua", "not RG.isRayGenerator(o) and not RG.isFumelessCore(o)", "not RG.isRayGenerator(o)" },
     { "shared/RayGenerator/RGEN_Core.lua", "return not (vars ~= nil and vars.CoreEnabled == false)", "return true" },
-    { "shared/RayGenerator/RGEN_Core.lua", "if obj:getGeneratorItemType() ~= RG.KV_CORE then return false end", "" },
+    { "shared/RayGenerator/RGEN_Core.lua", "if RG.tileOf(obj) ~= RG.KV_CORE_SPRITE then return false end", "" },
     { "server/RayGenerator/RGEN_Server.lua", "        if gas then return false end\n", "" },
     { "server/RayGenerator/RGEN_Server.lua", "if not RG.noFumes() or not gen:isActivated() then return false end", "if not gen:isActivated() then return false end" },
     { "server/RayGenerator/RGEN_Server.lua", "        gen:setFuel(last)\n", "" },
@@ -1246,6 +1301,7 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Loot.lua", '{ 3, "RadioFactoryComponents" },', '{ 3, "RadioFactoryComponent" },' },
     { "server/RayGenerator/RGEN_Loot.lua", '    ["RayGenerator.RayCellBox"] = {', '    ["RayGenerator.RayCellBx"] = {' },
     { "client/RayGenerator/RGEN_Client.lua", 'getText("ContextMenu_RGEN_InsertAll", n)', 'getText("ContextMenu_RGEN_Fill", n)' },
+    { "client/RayGenerator/RGEN_Client.lua", 'if n == fit and n > 1 then', 'if n == math.min(total, fit) and n > 1 then' },
     -- 0.2.5 : fumées
     { "shared/RayGenerator/RGEN_Core.lua", "Events.OnPlayerUpdate.Add(RG.guardPlayer)", "" },
     { "shared/RayGenerator/RGEN_Core.lua", "    if not RG.noFumes() then return end\n    RG.clearBuilding", "    RG.clearBuilding" },
@@ -1270,7 +1326,7 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Server.lua", "    if not RG.noFumes() then return 0 end\n    S.scan()", "    S.scan()" },
     { "server/RayGenerator/RGEN_Server.lua", "    S.scan()                      -- un", "    -- un" },
     { "server/RayGenerator/RGEN_Server.lua", "    for i = 1, n do S.masked[i]:getProperties():unset(IsoFlagType.exterior) end\n", "" },
-    { "server/RayGenerator/RGEN_Server.lua", "S.wrapActivateGenerator()\nEvents", "Events" },
+    { "server/RayGenerator/RGEN_Server.lua", "S.wrapActivateGenerator()\nS.wrapTake", "S.wrapTake" },
     { "server/RayGenerator/RGEN_Server.lua", "            S.gasCache[b] = nil\n", "" },
     { "server/RayGenerator/RGEN_Server.lua", "            RG.fumesUntil[b] = nil\n", "" },
     { "server/RayGenerator/RGEN_Server.lua", "if RG.isRayGenerator(gen) and gen:isActivated() and S.register(gen) then S.clearFumes(gen) end", "" },

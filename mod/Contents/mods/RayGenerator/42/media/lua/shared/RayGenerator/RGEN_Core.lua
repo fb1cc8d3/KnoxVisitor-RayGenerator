@@ -4,7 +4,9 @@
 -- RayGenerator.RayGenerator a l'étiquette base:generator et une tuile (WorldObjectSprite) ; le poser le
 -- change en IsoGenerator (IsoGridSquare.AddWorldInventoryItem, jeu 42.22.2). Le jeu retrouve ensuite le type
 -- d'objet par le nom de la tuile (IsoGenerator.getGeneratorItemType) : c'est notre bruit (SoundRadius 4),
--- notre usure (ConditionLowerChanceOneIn 120) et notre objet quand on le ramasse.
+-- notre usure (ConditionLowerChanceOneIn 120) et notre objet quand on le ramasse. Cette liste « tuile -> objet » n'est faite
+-- qu'une fois par lancement du jeu : après une partie sans le mod, il faut relancer le jeu pour le bruit et l'usure. Le reste
+-- (cellules, fumées, objet ramassé) ne s'y fie plus depuis la 0.2.8 : RG.isRayGenerator et S.wrapTakeGenerator.
 --
 -- Le réservoir du jeu fait toujours 10 (IsoGenerator.getMaxFuel, en dur). Ici, ce « carburant » est la
 -- charge électrique : une cellule en vaut 10 / 20 = 0,5 (option CellsPerTank). La consommation est celle du
@@ -22,7 +24,7 @@ RG.ITEM = "RayGenerator.RayGenerator"
 RG.CELL = "RayGenerator.RayCell"
 RG.RRG_CELL = "RetroRayGun.EnergyCell"
 RG.SABER_CELL = "PlasmaSaber.SaberCell"
-RG.KV_CORE = "KnoxVisitor.VisitorCore"   -- Knox Visitor : le Cœur du Visiteur (lien doux, voir RG.isFumelessCore)
+RG.KV_CORE_SPRITE = "knoxvisitor_core_01_0"   -- Knox Visitor : tuile du Cœur du Visiteur (lien doux, voir RG.isFumelessCore)
 -- Tuile du générateur posé : le générateur rouge du jeu tourné vers le sud. Le jeu ne pose jamais un
 -- générateur avec cette tuile (MOGenerator.lua remplace ceux de la carte par Base.Generator, tuile _0), donc
 -- elle ne désigne que le nôtre. Son modèle 3D est lié à la tuile par le bloc spriteModel du même nom
@@ -90,23 +92,31 @@ function RG.freeCells(inv, fullType, recurse)
     return free, all:size() - #free
 end
 
+-- Nom de la tuile d'un objet du monde, ou nil.
+function RG.tileOf(obj)
+    local sprite = obj:getSprite()
+    return sprite ~= nil and sprite:getName() or nil
+end
+
 -- Le Cœur du Visiteur (mod Knox Visitor) est-il un générateur sans fumées ? Oui tant que son option « énergie sans
 -- fin » (KnoxVisitor.CoreEnabled, activée par défaut) est active : Knox Visitor efface alors lui-même ses fumées. Il
 -- ne compte donc pas comme « un autre générateur » dans le bâtiment ; sinon chacun des deux mods garderait les
 -- fumées à cause de l'autre (bug trouvé le 2026-12-04, corrigé en 0.2.2). Option coupée : le Cœur brûle de
--- l'essence et fume comme les autres, il compte. Reconnu par le type que le jeu associe à sa tuile
--- (IsoGenerator.getGeneratorItemType, comme le nôtre) ; sans Knox Visitor, aucun générateur n'a ce type.
+-- l'essence et fume comme les autres, il compte. Reconnu par sa tuile, comme le nôtre (voir RG.isRayGenerator) ; sans
+-- Knox Visitor, elle n'existe pas.
 function RG.isFumelessCore(obj)
     if obj == nil or not instanceof(obj, "IsoGenerator") then return false end
-    if obj:getGeneratorItemType() ~= RG.KV_CORE then return false end
+    if RG.tileOf(obj) ~= RG.KV_CORE_SPRITE then return false end
     local vars = SandboxVars and SandboxVars.KnoxVisitor
     return not (vars ~= nil and vars.CoreEnabled == false)
 end
 
--- Est-ce notre générateur ? (le type que le jeu associe à sa tuile)
+-- Est-ce notre générateur ? Reconnu par sa tuile (0.2.8). Le type que donne le jeu (getGeneratorItemType) vient d'une liste
+-- faite une seule fois par lancement : après une partie sans le mod, sans quitter le jeu, il répondait « générateur du jeu » :
+-- plus de cellules dans le menu, et des fumées dans la maison.
 function RG.isRayGenerator(obj)
     if obj == nil or not instanceof(obj, "IsoGenerator") then return false end
-    return obj:getGeneratorItemType() == RG.ITEM
+    return RG.tileOf(obj) == RG.SPRITE
 end
 
 -- Charge d'une cellule, en unités du réservoir du jeu.

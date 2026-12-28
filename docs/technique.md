@@ -25,6 +25,11 @@ pas une capture du jeu.*
   le 2026-12-04). D'où, depuis notre objet : le bruit (`SoundRadius = 4`, divisé par 2 dans une pièce), l'usure
   (`ConditionLowerChanceOneIn = 120`) et l'objet rendu au ramassage (vérifié : `IsoGenerator.update`,
   `ISTakeGenerator.lua`).
+- **Cette table n'est faite qu'une fois par lancement du jeu**, au premier générateur allumé ou ramassé ; le retour au menu
+  recharge les mods sans la refaire. Après une partie sans le mod, elle ignore le nôtre et répond `Base.Generator` (vu en jeu
+  le 28/12/2026). Depuis la 0.2.8, le mod ne s'y fie plus : `RG.isRayGenerator` compare la tuile, et `S.wrapTakeGenerator`
+  (`RGEN_Server.lua`) corrige l'objet rendu au ramassage. Restent le bruit (20 cases) et l'usure (1 sur 30), lus en Java :
+  il faut relancer le jeu.
 - **Le nom de l'objet ne contient pas « .Generator »** : le jeu en ferait un générateur même sans l'étiquette
   (commentaire de `RGEN_Items.txt`).
 - **La tuile `appliances_misc_01_1`** (générateur rouge du jeu tourné vers le sud). Aucun objet du jeu ne l'a comme
@@ -240,12 +245,12 @@ que l'objet de l'autre mod existe (`getScriptManager():FindItem`).
   (Knox Visitor, jusqu'à sa 0.7.1) comptait le générateur à rayons comme un vrai générateur : aucun des deux
   n'effaçait le drapeau, et le bâtiment restait toxique avec les réglages par défaut (trouvé en relisant le code le
   2026-12-04, pas vu en jeu). Depuis la 0.2.2, `S.otherGeneratorRunning` ignore le Cœur grâce à `RG.isFumelessCore`
-  (`RGEN_Core.lua`) : un générateur dont `IsoGenerator.getGeneratorItemType()` vaut `KnoxVisitor.VisitorCore` (le
-  type que le jeu lit sur sa tuile ; ramassé, il rend bien un Cœur), sauf si l'option de partie
+  (`RGEN_Core.lua`) : un générateur à la tuile du Cœur, `knoxvisitor_core_01_0` (jusqu'à la 0.2.7, par le type que donne le
+  jeu), sauf si l'option de partie
   `KnoxVisitor.CoreEnabled` est coupée (le Cœur brûle alors de l'essence et fume : il compte). C'est donc le générateur à
   rayons qui efface le drapeau ; depuis sa 0.7.2, Knox Visitor le reconnaît aussi. Depuis la 0.2.5 (et Knox Visitor 0.5.12 pour le Cœur),
   chacun des deux masque aussi sa propre case à l'heure pleine (§ 5) : dans une maison qui a les deux, le jeu ne pose
-  plus le drapeau. Sans Knox Visitor, aucun générateur n'a ce type et rien ne change. Banc : cas « Cœur du Visiteur
+  plus le drapeau. Sans Knox Visitor, aucun générateur n'a cette tuile et rien ne change. Banc : cas « Cœur du Visiteur
   (Knox Visitor) dans le même bâtiment » et 3 mutations.
 - **Les papiers de l'histoire** (Knox Visitor, spoiler) expliquent d'où viennent les copies : la revue de 1954 qui
   apprend à monter un pistolet à rayons, le jouet rouge « de l'armée » laissé chez un prêteur sur gages, les

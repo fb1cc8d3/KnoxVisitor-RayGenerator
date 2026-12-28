@@ -2,6 +2,36 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.8 — 28/12/2026 (il reste un générateur à rayons, même sans relancer le jeu)
+
+### Ce qui change pour les joueurs
+- **Ajouté à une partie sans quitter le jeu, le générateur à rayons n'était plus reconnu** si un générateur avait tourné ou
+  avait été ramassé avant, dans une partie sans le mod : plus d'« Insérer des cellules » dans le menu, des fumées dans la
+  maison, et, ramassé, il devenait le générateur rouge du jeu. Il est maintenant reconnu, sans fumées, et ramassé tel quel avec
+  sa charge. En solo ; en multijoueur, seul le menu manquait, chez le joueur concerné.
+- Reste une limite dans ce cas : tant que le jeu n'est pas relancé, les zombies l'entendent à 20 cases au lieu de 4 et il
+  s'use comme celui du jeu. Après avoir ajouté le mod, quittez le jeu et relancez-le.
+- **Deux joueurs qui ramassent le même générateur à rayons au même instant** pouvaient en recevoir un chacun. Un seul l'obtient.
+- **Menu « Insérer des cellules »** : « Remplir : 3 cellules » s'affichait même quand 3 cellules ne remplissaient pas le générateur ;
+  « Remplir » n'est dit que s'il sera plein. Et à 81 % avec *Cellules pour un plein* à 5, il se disait plein : il n'a plus de place
+  pour une cellule entière, et le dit.
+- **README et page Workshop** : ils disaient que le groupe électrogène pouvait être posé au sol à côté de vous pour la
+  fabrication. Le jeu ne voit pas un groupe posé : il faut l'avoir en main.
+
+### Technique
+- `RGEN_Core.lua` (`RG.isRayGenerator`, `RG.isFumelessCore`) : reconnus par la tuile (`RG.tileOf`), plus par
+  `IsoGenerator.getGeneratorItemType`, qui lit une liste privée faite une seule fois par lancement du jeu.
+- `RGEN_Server.lua` (`S.wrapTakeGenerator`) : le temps de `ISTakeGenerator.complete`, `instanceItem` rend notre objet à la place
+  du type que donne cette liste. Rien ne change quand la liste est bonne. Un générateur déjà pris (`getObjectIndex() == -1`) est refusé.
+- `dev/test_raygen.lua` : 20 cas, 87 mutations sur 87.
+
+### Tests en jeu
+- ✅ Solo, 28/12/2026, banc de pz-modkit, filmé : [docs/essais.md](docs/essais.md).
+- ✅ Même jour, filmé, deux joueurs et un seul générateur. Partie hébergée : les deux ramassages finissent à la même milliseconde, un seul
+  l'obtient. Serveur dédié : 8 essais, un seul l'obtient à chaque fois.
+- ✅ Menu « Insérer des cellules », même jour, trois modes : avec 3 cellules, « 3 cellules » ; avec assez de cellules (serveur dédié),
+  « Remplir : 17 cellules », et +85 % pour une charge de 15 %.
+
 ## 0.2.7 — 28/12/2026 (les cellules rangées dans un sac entrent dans le générateur)
 
 **Correction.** « Insérer des cellules » avec des cellules rangées dans un sac ne faisait rien : elles étaient comptées

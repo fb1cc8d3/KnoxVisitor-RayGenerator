@@ -2,7 +2,7 @@
     "Tooltip_RGEN_RayGenerator": "A home-built generator, red and chrome, from a 1950s magazine that promised \"endless power<br>in every home\". It is not endless: it runs on cells (20 for a full charge by default),<br>with no fumes and almost no noise. Place and connect it like a regular generator.",
     "Tooltip_RGEN_RayCell": "A cell for the Ray Generator: 1/20 of a full charge by default.",
     "Tooltip_RGEN_RayGeneratorMagazine": "A 1950s do-it-yourself magazine: plans for a generator that runs on cells.",
-    "Tooltip_RGEN_Full": "The generator is full.",
+    "Tooltip_RGEN_Full": "No room left for a whole cell.",
     "Tooltip_RGEN_NoCells": "You need Ray Cells (Crafting > Electrical: \"Make Ray Cells\").",
     "Tooltip_RGEN_NoCellsRRG": "You need Ray Cells or the ray gun's Energy Cells.",
     "Tooltip_RGEN_Gain": "Charge: up to +%1%%",

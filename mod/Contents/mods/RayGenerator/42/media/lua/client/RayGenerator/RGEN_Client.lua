@@ -157,7 +157,7 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
         if n >= 1 and n <= math.min(total, fit) and not seen[n] then
             seen[n] = true
             local label
-            if n == math.min(total, fit) and n > 1 then
+            if n == fit and n > 1 then           -- 0.2.8 : « Remplir » seulement si les cellules portées suffisent
                 label = getText("ContextMenu_RGEN_InsertAll", n)
             elseif n == 1 then
                 label = getText("ContextMenu_RGEN_InsertOne")
