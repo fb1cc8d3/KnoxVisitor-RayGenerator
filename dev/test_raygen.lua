@@ -269,6 +269,9 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
             if not keepActions then G.queue = {} end
             if G.walkOk then table.insert(G.queue, { walk = true, player = p }) end
             return G.walkOk
+        end, walkAdjTest = function(p, sq)          -- 0.2.10 : le même chemin, sans marcher ni vider la file
+            assert(p and sq, "walkAdjTest : joueur et case attendus")
+            return G.walkOk
         end }
         -- joue la file : une action refusée (isValid) arrête tout, comme dans le jeu
         G.runQueue = function()
@@ -508,6 +511,14 @@ case("action : insérer des cellules (solo)", function()
     gen.fuel = 9.0
     local b = G.RGEN_InsertCellsAction:new(p, gen, RG.CELL, 20)
     check(b:complete() == true and near(gen.fuel, 10) and p.inv:getCountType(RG.CELL) == 0, "jamais plus que la place (2)")
+    -- 0.2.10 : un nombre de cellules « nan » (jeu modifié) donnait une charge « nan », jamais vide, sans prendre de cellule
+    gen.fuel, gen.md.RGEN_fuel = 2, 2
+    giveCells(G, p, RG.CELL, 1)
+    for _, bad in ipairs({ 0 / 0, "nan", -5, "x" }) do
+        check(G.RGEN_InsertCellsAction:new(p, gen, RG.CELL, bad):complete() == false and gen.fuel == 2, "nombre refusé : " .. tostring(bad))
+    end
+    p.inv.items = {}
+    gen.fuel, gen.md.RGEN_fuel = 10, 10
     giveCells(G, p, RG.CELL, 3)
     check(not G.RGEN_InsertCellsAction:new(p, gen, RG.CELL, 1):isValid(), "plein : action refusée")
     check(G.RGEN_InsertCellsAction:new(p, gen, RG.CELL, 1):complete() == false, "plein : complete refuse")
@@ -681,6 +692,9 @@ case("serveur : fumées, charge, registre", function()
     gen.fuel = 3.9
     G.fire("OnTick")
     check(near(gen.md.RGEN_fuel, 3.9), "consommation suivie")
+    gen.fuel = 0 / 0                            -- 0.2.10 : charge « nan » (jeu modifié), jamais vide
+    G.RayGenerator.Server.checkFuel(gen)
+    check(near(gen.fuel, 3.9) and near(gen.md.RGEN_fuel, 3.9), "charge « nan » refusée")
     -- nouveau générateur posé : trouvé par la liste des objets mis à jour
     local g3 = G.newGenerator("RayGenerator.RayGenerator", G.newSquare(60, 60, 0, nil, true))
     table.insert(G.processList, g3)
@@ -974,6 +988,13 @@ case("joueur : menu « Insérer des cellules »", function()
     G.walkOk = false
     o.onSelect(o.target, table.unpack(o.params))
     check(#G.queue == 0, "pas de chemin : rien en file, les cellules restent dans le sac")
+    -- 0.2.10 : générateur entouré de murs : l'option est grisée, au lieu d'un clic qui ne fait rien
+    G.walkOk = false
+    opt = C.addCellsMenu(0, (menu()), {}, gen)
+    check(opt and opt.notAvailable and not opt.subOption, "générateur inaccessible : grisé")
+    G.walkOk = true
+    opt = C.addCellsMenu(0, (menu()), {}, gen)
+    check(opt and not opt.notAvailable and opt.subOption, "générateur accessible : sous-menu")
     -- plein
     gen.fuel = 10
     ctx = menu()
@@ -1303,6 +1324,9 @@ local MUTATIONS = {
         "    if S.known[k] ~= gen then\n        S.known[k] = gen\n" },
     { "client/RayGenerator/RGEN_Client.lua", "    if RG.isRayGenerator(generator) then return end\n    return vanillaOnAddFuel", "    return vanillaOnAddFuel" },
     { "client/RayGenerator/RGEN_Client.lua", "if fit < 1 then", "if fit < 0 then" },
+    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "if not (n >= 1) then return false end", "if n < 1 then return false end" },
+    { "server/RayGenerator/RGEN_Server.lua", "if not (fuel <= last + RG.EPS) then", "if fuel > last + RG.EPS then" },
+    { "client/RayGenerator/RGEN_Client.lua", "if not luautils.walkAdjTest(playerObj, generator:getSquare()) then", "if false then" },
     { "client/RayGenerator/RGEN_Client.lua", "            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items[i])\n", "" },
     { "client/RayGenerator/RGEN_Client.lua", "    if not luautils.walkAdj(playerObj, generator:getSquare()) then return end\n", "" },
     { "client/RayGenerator/RGEN_Client.lua", "if not luautils.walkAdj(playerObj, generator:getSquare()) then return end", "luautils.walkAdj(playerObj, generator:getSquare())" },

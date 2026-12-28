@@ -2,6 +2,22 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.10 — 28/12/2026
+
+### Ce qui change pour les joueurs
+- **Générateur entouré de murs ou de meubles** : *Insérer des cellules* est grisée, comme *Ajouter du carburant* du jeu. Le clic ne
+  faisait rien, sans rien dire.
+- **Serveur** : un jeu modifié pouvait donner à un générateur à rayons une charge sans fin. Elle est refusée.
+
+### Technique
+- `C.addCellsMenu` : `luautils.walkAdjTest`, le même chemin que `walkAdj`, sans marcher.
+- Un nombre « nan » passe toutes les comparaisons du genre `n < 1` : `RGEN_InsertCellsAction:complete` et `S.checkFuel` testent
+  maintenant l'inverse.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md). La charge sans fin
+  demande un jeu modifié : essayée hors jeu seulement.
+
 ## 0.2.9 — 28/12/2026 (l'autonomie et le son des cellules)
 
 ### Ce qui change pour les joueurs

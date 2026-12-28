@@ -72,7 +72,7 @@ function RGEN_InsertCellsAction:complete()
     local want = math.floor(tonumber(self.count) or 0)
     local cells = RG.freeCells(inv, self.cellType)   -- sans les favorites (0.2.7)
     local n = math.min(want, RG.cellsThatFit(gen), #cells)
-    if n < 1 then return false end
+    if not (n >= 1) then return false end        -- 0.2.10 : aussi un nombre qui n'en est pas un (0/0, jeu modifié)
     for i = 1, n do
         local cell = cells[i]
         self.character:removeFromHands(cell)

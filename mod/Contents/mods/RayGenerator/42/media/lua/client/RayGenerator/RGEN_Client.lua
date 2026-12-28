@@ -150,6 +150,11 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
         opt.toolTip = tooltip(getText(kept > 0 and "Tooltip_RGEN_FavoritesKept" or key))
         return opt
     end
+    -- 0.2.10 : personne ne peut s'approcher (murs, meubles) : grisé, comme « Ajouter du carburant » du jeu
+    if not luautils.walkAdjTest(playerObj, generator:getSquare()) then
+        opt.notAvailable = true
+        return opt
+    end
     local menu = ISContextMenu:getNew(sub)
     sub:addSubMenu(opt, menu)
     local seen = {}

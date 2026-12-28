@@ -85,7 +85,7 @@ function S.checkFuel(gen)
         RG.rememberFuel(gen)
         return false
     end
-    if fuel > last + RG.EPS then
+    if not (fuel <= last + RG.EPS) then           -- 0.2.10 : aussi une charge « nan », qui ne se viderait jamais
         gen:setFuel(last)
         RG.log("refused fuel change " .. string.format("%.3f -> %.3f", last, fuel))
         return true
