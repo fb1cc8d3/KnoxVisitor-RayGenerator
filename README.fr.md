@@ -12,7 +12,7 @@ Knox Ray Generator ajoute un générateur fait maison, rouge et chrome, monté a
 aux **cellules** au lieu de l'essence : **pas de fumées toxiques**, il peut tourner dans la maison, et les zombies ne
 l'entendent qu'à 4 cases, contre 20 à 25 pour un générateur du jeu. Meilleur qu'un groupe électrogène, mais pas infini.
 
-Version **0.2.8** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.9** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -80,7 +80,7 @@ rarement ; des cartons de 12 cellules attendent à l'usine de radios de Louisvil
 |---|---|---|---|
 | <img src="docs/images/icone_raygenerator.png" width="32" alt=""> | **Générateur à rayons** (40 kg, à deux mains) | ne se trouve pas : il se fabrique (plus bas) | — |
 | <img src="docs/images/icone_raygeneratormagazine.png" width="32" alt=""> | **L'Énergie de demain, vol. 1 : le générateur à rayons** | caisses militaires des bureaux, étagères des magasins d'électronique et des quincailleries, dépôts de l'armée, présentoirs à magazines | rare : environ 1 % par caisse militaire ou étagère d'électronique, moins ailleurs |
-| <img src="docs/images/icone_raycell.png" width="32" alt=""> | **Cellule à rayons** | caisses militaires des bureaux, étagères des magasins d'électronique, dépôts de l'armée | environ 3 % par caisse militaire, 2,5 % par étagère d'électronique |
+| <img src="docs/images/icone_raycell.png" width="32" alt=""> | **Cellule à rayons** | caisses militaires des bureaux, étagères des magasins d'électronique, dépôts de l'armée | environ 3 % par caisse militaire, 2,4 % par étagère d'électronique |
 | | **Carton de cellules à rayons** (12 cellules) | atelier, stockage et expédition de l'usine de radios de Louisville ; deux autres pièces d'expédition de radios, à West Point (12021, 7134) et à l'est de Louisville (15595, 2786) | environ 9 % par meuble |
 
 <img src="docs/images/ou_trouver.png" width="640" alt="Carte du comté : magasins d'électronique et quincailleries numérotés">

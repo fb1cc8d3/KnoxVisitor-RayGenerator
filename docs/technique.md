@@ -211,7 +211,8 @@ nôtre est plus rare. Chances par meuble : `ou-trouver.md`.
 Aucun fichier remplacé. Fonctions enveloppées, qui ne changent rien pour les autres générateurs :
 `ISAddFuel.isValid`, `ISAddFuel.complete`, `ISWorldObjectContextMenu.onAddFuelGenerator`,
 `ISWorldObjectContextMenu.doAddFuelGenerator`, `ISGeneratorInfoWindow.getRichText`, `ISGeneratorInfoWindow.setObject`,
-`ISActivateGenerator.complete` (effacement des fumées, § 5).
+`ISActivateGenerator.complete` (effacement des fumées, § 5), `ISTakeGenerator.complete` (0.2.8 : le générateur ramassé
+reste le bon, et un seul joueur l'emporte).
 
 - **Conflits** : aucun connu. Un mod qui utiliserait la tuile `appliances_misc_01_1` pour son propre générateur
   entrerait en conflit.

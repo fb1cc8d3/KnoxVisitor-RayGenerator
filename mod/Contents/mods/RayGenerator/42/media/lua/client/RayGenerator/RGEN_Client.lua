@@ -172,7 +172,7 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
     for _, t in ipairs(RG.cellTypes()) do
         if avail[t] > 0 then
             local item = getScriptManager():FindItem(t)
-            table.insert(lines, (item and item:getDisplayName() or t) .. " : " .. avail[t])
+            table.insert(lines, (item and item:getDisplayName() or t) .. " (" .. avail[t] .. ")")
         end
     end
     if kept > 0 then table.insert(lines, getText("Tooltip_RGEN_FavoritesKept")) end

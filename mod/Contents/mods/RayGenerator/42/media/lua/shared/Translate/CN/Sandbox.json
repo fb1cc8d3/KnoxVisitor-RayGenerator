@@ -5,7 +5,7 @@
     "Sandbox_RayGenerator_NoFumes": "无有毒气体",
     "Sandbox_RayGenerator_NoFumes_tooltip": "射线发电机不会让建筑内充满有毒气体: 可以在室内运行. 同一建筑内运行的燃油发电机仍会产生有毒气体. 关闭此选项时: 会像普通发电机一样产生有毒气体.",
     "Sandbox_RayGenerator_RayGunCells": "接受Knox Retro Ray Gun的电池",
-    "Sandbox_RayGenerator_RayGunCells_tooltip": "如果启用了Knox Retro Ray Gun模组, 它的能量电池也能用于射线发电机 (每节算一节电池). 没有该模组时, 此选项无效.",
+    "Sandbox_RayGenerator_RayGunCells_tooltip": "如果启用了Knox Retro Ray Gun模组, 它的能量电池也能用于射线发电机 (每节算一节电池). 无该模组时, 此选项无效.",
     "Sandbox_RayGenerator_LootMultiplier": "射线发电机物资倍率",
     "Sandbox_RayGenerator_LootMultiplier_tooltip": "按此倍率调整杂志和射线电池在物资中出现的频率. 0 = 从不, 1 = 正常. 发电机本身永远找不到: 需要自己制作."
 }

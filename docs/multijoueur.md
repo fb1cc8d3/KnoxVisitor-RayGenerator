@@ -24,7 +24,7 @@ pour que **le serveur décide** ; les joueurs ne font qu'afficher et demander.
 
 ## Pour l'administrateur
 
-- Fichier du serveur (`.ini`) : `Mods=RayGenerator`, et `WorkshopItems=` avec le numéro Workshop une fois publié.
+- Fichier du serveur (`.ini`) : `Mods=RayGenerator`, et `WorkshopItems=3851406433`.
 - Rien à régler. Les options de partie sont sur la page « Knox Ray Generator » (README).
 - Une commande de debug qui remplit le réservoir sera annulée sur ce générateur (charge protégée).
 

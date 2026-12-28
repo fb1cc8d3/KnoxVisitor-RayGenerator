@@ -11,7 +11,7 @@ Knox Ray Generator adds a home-built generator, red and chrome, put together fro
 instead of gas: **no toxic fumes**, so it can run inside your house, and zombies only hear it from 4 tiles, against
 20 to 25 for a regular generator. Better than a gas generator, but not endless.
 
-Version **0.2.8** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.9** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -77,7 +77,7 @@ wait at the Louisville radio factory.
 |---|---|---|---|
 | <img src="docs/images/icone_raygenerator.png" width="32" alt=""> | **Ray Generator** (40 kg, two hands) | never found: you build it (below) | — |
 | <img src="docs/images/icone_raygeneratormagazine.png" width="32" alt=""> | **Tomorrow's Power, Vol. 1: The Ray Generator** | military crates in offices, shelves in electronics stores and tool stores, army storage, magazine racks | rare: about 1 % per military crate or electronics shelf, less elsewhere |
-| <img src="docs/images/icone_raycell.png" width="32" alt=""> | **Ray Cell** | military crates in offices, electronics store shelves, army storage | about 3 % per military crate, 2.5 % per electronics shelf |
+| <img src="docs/images/icone_raycell.png" width="32" alt=""> | **Ray Cell** | military crates in offices, electronics store shelves, army storage | about 3 % per military crate, 2.4 % per electronics shelf |
 | | **Box of Ray Cells** (12 cells) | workshop, storage and shipping rooms of the Louisville radio factory; two other radio shipping rooms, in West Point (12021, 7134) and east of Louisville (15595, 2786) | about 9 % per container |
 
 <img src="docs/images/ou_trouver.en.png" width="640" alt="County map: numbered electronics stores and tool stores">

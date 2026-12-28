@@ -2,6 +2,37 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.9 — 28/12/2026 (l'autonomie et le son des cellules)
+
+### Ce qui change pour les joueurs
+- **L'autonomie affichée était dix fois trop longue** avec la consommation d'origine du jeu : la fenêtre *Info du groupe électrogène*
+  annonçait 1 666 jours pour un générateur qui en tient 166. Elle est juste maintenant, quelle que soit l'option de
+  consommation du monde. Le générateur, lui, n'a pas changé : il consomme comme avant.
+- **Le son des cellules qu'on insère suit enfin le réglage *Volume des sons* du jeu.** Il l'ignorait : à 2 sur 10, il arrivait à
+  pleine force, et même à 0 on l'entendait. C'est un défaut du jeu, qui touche les sons de tous les mods. Il se tait
+  maintenant à 0, et baisse avec le reste. À 8 sur 10, il est donc un peu moins fort qu'avant.
+- **Ce bruit s'entendait de très loin, à pleine force.** Il porte maintenant à 10 cases, en baissant avec la distance.
+- **En chinois, plusieurs phrases disaient le contraire** : la police chinoise du jeu n'a pas le caractère « 没 » (« pas ») et ne
+  dessine rien à sa place. « Sans fumées » se lisait « avec fumées ». Ces textes emploient maintenant des mots qu'elle sait écrire.
+- Menu *Insérer des cellules* : le nombre de cellules s'écrit entre parenthèses, dans toutes les langues.
+- README et page du Workshop : 2,4 % de chance de cellule par étagère d'électronique, et non 2,5 %.
+
+### Technique
+- `RG.hoursLeft` : en 42.23, `IsoGenerator:getTotalPowerUsing()` rend déjà des litres par heure, option `GeneratorFuelConsumption`
+  comprise. Le mod multipliait encore par cette option (0,1 d'origine).
+- Portée : le jeu affaiblit un son à partir de `distanceMin`, 10 cases d'origine. Un son réglé à 10 cases ou moins (`distanceMax`)
+  n'était donc jamais affaibli. `distanceMin = 1` ajouté à `RGEN_CellsIn`.
+- Volume : `lua/client/RayGenerator/RGEN_Volume.lua`. Le jeu joue un fichier `.wav` dans un groupe à part
+  (`FMODManager.channelGroupInGameNonBankSounds`), dont il ne règle jamais le volume. On recopie le réglage dans le volume par son
+  du jeu (`GameSound:setUserVolume`), qui ne compte que si `SystemDisabler.setEnableAdvancedSoundOptions(true)`. Le jeu
+  remet cette option à faux en quittant la partie : son bouton *Advanced* ne doit pas apparaître dans les options (lu dans le code).
+- Nouvel essai hors jeu `dev/test_volume.lua` : 1 son, 5 mutations sur 5.
+- `dev/test_raygen.lua` : 21 cas, dont la portée du son et l'autonomie à deux consommations ; son faux générateur rend maintenant
+  la même valeur que celui du jeu.
+
+### Tests en jeu
+- 42.23.0, solo, serveur dédié à deux et partie hébergée, sans erreur Lua du mod : [docs/essais.md](docs/essais.md).
+
 ## 0.2.8 — 28/12/2026 (il reste un générateur à rayons, même sans relancer le jeu)
 
 ### Ce qui change pour les joueurs

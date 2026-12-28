@@ -42,7 +42,7 @@ lua dev/test_raygen.lua --mutations   # chaque mutation du code du mod doit fair
 | README et docs : sections, liens, images, noms en jeu, version, bandeau de la série | `check_readme.py .` (skill pz-mod-docs) |
 | Fonctions Lua sous la limite de 200 variables locales de Kahlua | `kahlua_limits.py` (skill pz-mod-docs) |
 
-Contrôles de la 0.2.8 : banc 20 cas TOUT OK ; mutations 87 / 87. Contrôles de la 0.2.7 : banc 19 cas TOUT OK ; mutations 78 / 78. Contrôles de la 0.2.6 : banc 17 cas TOUT OK ; mutations 64 / 64. Contrôles de la 0.2.5 : banc 16 cas TOUT OK ; mutations 62 / 62 ; pz-modkit 0.5.94 `lint_mod` 0 erreur, 0
+Contrôles de la 0.2.9 : banc 21 cas TOUT OK ; `dev/test_volume.lua` 5 mutations sur 5. Contrôles de la 0.2.8 : banc 20 cas TOUT OK ; mutations 87 / 87. Contrôles de la 0.2.7 : banc 19 cas TOUT OK ; mutations 78 / 78. Contrôles de la 0.2.6 : banc 17 cas TOUT OK ; mutations 64 / 64. Contrôles de la 0.2.5 : banc 16 cas TOUT OK ; mutations 62 / 62 ; pz-modkit 0.5.94 `lint_mod` 0 erreur, 0
 avertissement ; `check_kahlua` : pire fonction 34 locales. Contrôles de la 0.2.2 : banc 11 cas TOUT OK ; mutations 36 / 36 ; `kahlua_limits.py` et `check_readme.py` : voir le
 CHANGELOG. Contrôles de la 0.2.1 : `check_translations.py` 0 erreur ; banc 10 cas TOUT OK ; mutations 33 / 33 ;
 `check_readme.py` 0 erreur.
@@ -78,5 +78,7 @@ Lancer le jeu avec `-debug`. Fichier à lire après un essai : `~/Zomboid/consol
 | Langues : Español (España) puis Español (México), Português (Brasil), Russian, Chinese (Simplified) : noms, infobulles, menus, options de partie, description traduite (en chinois, des caractères peuvent manquer, comme dans les menus du jeu) | ⏳ |
 | Partie sans le mod où un générateur a tourné, retour au menu, même partie avec le mod sans quitter le jeu : reconnu, ramassé puis reposé | ✅ 2026-12-28, solo (0.2.8) : il reste un générateur à rayons, charge 8 gardée ; en 0.2.7, pas reconnu (plus de cellules dans le menu) |
 | Deux joueurs ramassent le même générateur à rayons au même instant : un seul l'obtient (0.2.8) | ✅ 2026-12-28 : partie hébergée, les deux finissent à la même milliseconde et le second est refusé ; serveur dédié, 8 essais, un seul à chaque fois |
+| Bruit des cellules qu'on insère : une fois chez chaque joueur, moins fort avec la distance, réglé par le volume du jeu (0.2.9) | ✅ 2026-12-28, solo, serveur dédié à deux et partie hébergée |
+| Autonomie de la fenêtre d'infos (0.2.9) : charge 8, 0,002 L/h, option de consommation d'origine (0,1) | ✅ 2026-12-28, dédié et hébergé : « environ 166 jours », 0,006 L brûlés en 3 h de jeu ; ❌ en 0.2.8 : « environ 1666 jours » |
 | Ajouter le mod à une partie existante ; retirer le mod (le générateur posé devient un générateur rouge) | ⏳ |
 | Multijoueur (Héberger + un deuxième ordinateur) : `multijoueur.md` ; un autre joueur voit les mêmes meubles (butin du serveur) | ⏳ |

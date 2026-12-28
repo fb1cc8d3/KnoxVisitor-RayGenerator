@@ -140,7 +140,8 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
         function g:getSquare() return self.sq end
         function g:getModData() return self.md end
         function g:getObjectIndex() return self.index end
-        function g:getTotalPowerUsing() return self.power end
+        -- comme le jeu 42.23 : l'accesseur rend déjà la consommation multipliée par l'option du monde
+        function g:getTotalPowerUsing() return self.power * G.SandboxVars.GeneratorFuelConsumption end
         function g:getItemsPowered() return G.jlist(self.items) end
         function g:getBasePowerConsumptionString() return "0.02" end
         function g:getTotalPowerUsingString() return tostring(self.power) end
@@ -437,6 +438,18 @@ case("0.2.8 : partie sans le mod jouée avant, sans quitter le jeu (liste des g�
     end
 end)
 
+-- 0.2.9 : le jeu affaiblit un son à partir de distanceMin (10 par défaut) : réglé à 10 cases ou moins sans lui, il
+-- arrivait à pleine puissance à n'importe quelle distance
+case("sons : affaiblis avec la distance", function()
+    local clips = 0
+    for clip in readFile(LUA .. "../scripts/RayGenerator/RGEN_Sounds.txt"):gmatch("clip%s*(%b{})") do
+        local function v(k) return tonumber(clip:match(k .. "%s*=%s*([%d%.]+)")) end
+        clips = clips + 1
+        assert(v("distanceMax") > (v("distanceMin") or 10), "distanceMin manque à " .. tostring(clip:match("file%s*=%s*([^,]+)")))
+    end
+    assert(clips >= 1, "aucun son lu")
+end)
+
 case("coeur : notre générateur, cellules, place, plan", function()
     local G, gen = setup("solo")
     local RG = G.RayGenerator
@@ -475,6 +488,9 @@ case("coeur : notre générateur, cellules, place, plan", function()
     check(t2 == 0 and #plan2 == 0, "plan vide sans cellule")
     gen.power = 0.2; gen.fuel = 10
     check(near(RG.hoursLeft(gen), 500), "autonomie : 10 / (0,2 x 0,1) = 500 h")
+    G.SandboxVars.GeneratorFuelConsumption = 1
+    check(near(RG.hoursLeft(gen), 50), "autonomie, option de consommation à 1 : 10 / 0,2 = 50 h")
+    G.SandboxVars.GeneratorFuelConsumption = 0.1
 end)
 
 case("action : insérer des cellules (solo)", function()
@@ -1008,7 +1024,7 @@ case("cellules en favori : jamais prises (0.2.7)", function()
     giveCells(G, p, RG.CELL, 3)
     giveCells(G, p, RG.RRG_CELL, 1)             -- une ordinaire, rangée après les favorites
     opt = C.addCellsMenu(0, genMenu(G).ctx, {}, gen)
-    check(not opt.notAvailable and opt.toolTip.description:find(RG.RRG_CELL .. " : 1", 1, true) ~= nil
+    check(not opt.notAvailable and opt.toolTip.description:find(RG.RRG_CELL .. " (1)", 1, true) ~= nil
         and opt.toolTip.description:find("Tooltip_RGEN_FavoritesKept", 1, true) ~= nil, "infobulle : " .. opt.toolTip.description)
     C.insert({}, gen, 0, 20)
     check(G.runQueue() == "walk,insert:3,insert:1", "3 cellules à rayons et 1 cellule d'énergie")

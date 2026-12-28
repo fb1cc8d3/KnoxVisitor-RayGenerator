@@ -153,9 +153,11 @@ function RG.plan(avail, want)
     return out, total
 end
 
--- Autonomie en heures de jeu à la consommation actuelle (nil si elle ne baisse pas).
+-- Autonomie en heures de jeu à la consommation actuelle (nil si elle ne baisse pas). 0.2.9 : getTotalPowerUsing() rend déjà
+-- les litres par heure, option de consommation comprise (la ligne « Total » du jeu) ; la multiplier encore annonçait dix fois
+-- trop avec l'option d'origine (0,1).
 function RG.hoursLeft(gen)
-    local rate = (tonumber(gen:getTotalPowerUsing()) or 0) * (tonumber(SandboxVars and SandboxVars.GeneratorFuelConsumption) or 0.1)
+    local rate = tonumber(gen:getTotalPowerUsing()) or 0
     if rate <= 0 then return nil end
     return gen:getFuel() / rate
 end
