@@ -81,35 +81,40 @@ ISWorldObjectContextMenu.doAddFuelGenerator = function(worldobjects, generator, 
 end
 
 -- ---------------------------------------------------------------- insérer des cellules
--- Cellules disponibles par type (inventaire principal et sacs portés).
+-- Cellules disponibles par type (inventaire principal et sacs portés), sans les favorites ; rend aussi le nombre de
+-- favorites laissées au joueur.
 function C.available(playerObj)
     local inv = playerObj:getInventory()
-    local avail, total = {}, 0
+    local avail, total, kept = {}, 0, 0
     for _, t in ipairs(RG.cellTypes()) do
-        avail[t] = inv:getCountTypeRecurse(t)
-        total = total + avail[t]
+        local free, favorites = RG.freeCells(inv, t, true)
+        avail[t] = #free
+        total = total + #free
+        kept = kept + favorites
     end
-    return avail, total
+    return avail, total, kept
 end
 
--- Met les cellules dans l'inventaire principal puis lance une action par type.
+-- Marche jusqu'au générateur, met les cellules dans l'inventaire principal, puis lance une action par type.
+-- 0.2.7 : la marche d'abord. luautils.walkAdj commence par vider la file d'actions du joueur (jeu 42.23.0,
+-- shared/luautils.lua) : les transferts mis en file avant elle étaient perdus, les cellules restaient dans le sac et
+-- l'action, qui les veut dans l'inventaire principal, était refusée sans un mot (essai du 26/12/2026, solo).
 function C.insert(worldobjects, generator, playerNum, want)
     local playerObj = getSpecificPlayer(playerNum)
     if not playerObj or not RG.isRayGenerator(generator) then return end
     local avail = C.available(playerObj)
     local batches = RG.plan(avail, math.min(want, RG.cellsThatFit(generator)))
     if #batches == 0 then return end
+    if not luautils.walkAdj(playerObj, generator:getSquare()) then return end
     local inv = playerObj:getInventory()
     for _, bt in ipairs(batches) do
-        local items = inv:getAllTypeRecurse(bt.type)
-        for i = 0, math.min(bt.n, items:size()) - 1 do
-            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items:get(i))
+        local items = RG.freeCells(inv, bt.type, true)
+        for i = 1, math.min(bt.n, #items) do
+            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items[i])
         end
     end
-    if luautils.walkAdj(playerObj, generator:getSquare()) then
-        for _, bt in ipairs(batches) do
-            ISTimedActionQueue.add(RGEN_InsertCellsAction:new(playerObj, generator, bt.type, bt.n))
-        end
+    for _, bt in ipairs(batches) do
+        ISTimedActionQueue.add(RGEN_InsertCellsAction:new(playerObj, generator, bt.type, bt.n))
     end
 end
 
@@ -131,7 +136,7 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
         if o.toolTip and o.toolTip.setName then o.toolTip:setName(getText("IGUI_RGEN_Type")) end
     end
     local fit = RG.cellsThatFit(generator)
-    local avail, total = C.available(playerObj)
+    local avail, total, kept = C.available(playerObj)
     local opt = sub:addOption(getText("ContextMenu_RGEN_InsertCells"), worldobjects, nil)
     opt.iconTexture = getTexture("Item_RGEN_RayCell")
     if fit < 1 then
@@ -142,12 +147,11 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
     if total < 1 then
         opt.notAvailable = true
         local key = (#RG.cellTypes() > 1) and "Tooltip_RGEN_NoCellsRRG" or "Tooltip_RGEN_NoCells"
-        opt.toolTip = tooltip(getText(key))
+        opt.toolTip = tooltip(getText(kept > 0 and "Tooltip_RGEN_FavoritesKept" or key))
         return opt
     end
     local menu = ISContextMenu:getNew(sub)
     sub:addSubMenu(opt, menu)
-    local step = math.ceil(100 / RG.cellsPerTank())
     local seen = {}
     for _, n in ipairs({ 1, 5, math.min(total, fit) }) do
         if n >= 1 and n <= math.min(total, fit) and not seen[n] then
@@ -161,7 +165,7 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
                 label = getText("ContextMenu_RGEN_InsertN", n)
             end
             local o = menu:addGetUpOption(label, worldobjects, C.insert, generator, playerNum, n)
-            o.toolTip = tooltip(getText("Tooltip_RGEN_Gain", math.min(100, n * step)))
+            o.toolTip = tooltip(getText("Tooltip_RGEN_Gain", math.min(100, math.ceil(100 * n / RG.cellsPerTank()))))
         end
     end
     local lines = {}
@@ -171,6 +175,7 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
             table.insert(lines, (item and item:getDisplayName() or t) .. " : " .. avail[t])
         end
     end
+    if kept > 0 then table.insert(lines, getText("Tooltip_RGEN_FavoritesKept")) end
     opt.toolTip = tooltip(table.concat(lines, " <LINE> "))
     return opt
 end

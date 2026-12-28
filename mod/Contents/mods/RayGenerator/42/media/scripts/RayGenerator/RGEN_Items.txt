@@ -64,7 +64,7 @@ module RayGenerator
         WorldStaticModel = Base.Parcel_Food_Small,
         Tooltip = Tooltip_RGEN_RayCellBox,
         Tags = base:hasmetal;base:ignorezombiedensity,
-        DoubleClickRecipe = RGEN_UnpackRayCellBox,
+        DoubleClickRecipe = RayGenerator.RGEN_UnpackRayCellBox,
     }
 
     /* OnCreate, comme les revues du jeu : « Relire » et pas d'ennui en moins à la relecture. */

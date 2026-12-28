@@ -44,7 +44,7 @@ description=[*][b]Box of Ray Cells[/b] (12 cells), stamped "Standing order 58-K"
 description=[/list]
 description=[b]Build it[/b] (tools kept):
 description=[list]
-description=[*][b]Assemble Ray Generator[/b] (Electrical 5; learned from the magazine, or on its own at Electrical 8; Screwdriver, Wrench): 1 working generator from the game (any kind; the new one keeps its condition), 1 Car Battery (charged or not), 2 Amplifiers, 4 Electrical Wires, 15 Scrap Electronics, 1 Light Bulb - Green. Have the 40 kg generator in your hands, or on the floor next to you.
+description=[*][b]Assemble Ray Generator[/b] (Electrical 5; learned from the magazine, or on its own at Electrical 8; Screwdriver, Wrench): 1 working generator from the game (any kind; the new one keeps its condition, not its fuel), 1 Car Battery (charged or not), 2 Amplifiers, 4 Electrical Wires, 15 Scrap Electronics, 1 Light Bulb - Green. Have the 40 kg generator in your hands, or on the floor next to you.
 description=[*][b]Make Ray Cells[/b] (Electrical 2, Screwdriver): half a Battery's charge + 2 Scrap Electronics = 4 cells. [b]Make Ray Cells (Car Battery)[/b] (Electrical 3): 2% of a Car Battery's charge.
 description=[*][b]Unpack Ray Cells[/b]: 1 Box of Ray Cells = 12 cells (or double-click).
 description=[/list]
@@ -54,7 +54,7 @@ description=
 description=[h2]How to use it[/h2]
 description=[olist]
 description=[*][b]Place[/b] the Ray Generator, then right-click > Generator > Connect Generator (Electrical 3, or the game's generator magazine), like any generator.
-description=[*][b]Load[/b] it: right-click > Generator > Insert Cells > 1 cell, 5 cells or Fill up. Works while it runs. One cell = 5% (at 20 cells per charge).
+description=[*][b]Load[/b] it: right-click > Generator > Insert Cells > 1 cell, 5 cells or Fill up. Works while it runs. Favorite cells stay with you. One cell = 5% (at 20 cells per charge).
 description=[*][b]Turn it on[/b]: right-click > Generator > Turn on. It powers the house like a regular generator (same range, same appliances).
 description=[*][b]Info[/b]: right-click > Generator > Generator Info: cells left, condition, runtime at the current draw.
 description=[*][b]Pick it up[/b] disconnected: it keeps its charge.
@@ -72,7 +72,7 @@ description=[/table]
 description=
 description=[h2]Compatibility[/h2]
 description=[list]
-description=[*]Version 0.2.6. Build 42.22 and later.
+description=[*]Version 0.2.7. Build 42.22 and later.
 description=[*]Single player: tried with the power grid off: it powers a whole house, no fumes, and keeps its charge when picked up. [b]Multiplayer: in testing[/b], tried on one computer only (not yet by players on separate computers). Back up your world and report any bug.
 description=[*]Existing saves: can be added mid-game; not tried yet. Removing it: placed Ray Generators should turn back into the game's red generator; those in inventories and all cells disappear. Back up your save first.
 description=[*]No game file replaced; other generators are unchanged. Known conflicts: none.

@@ -3,7 +3,8 @@
 
     - Assembler le générateur à rayons : recette à apprendre avec la revue RayGenerator.RayGeneratorMagazine,
       ou d'office au niveau 8 en Électricité. Il faut savoir faire Électricité 5.
-      Un générateur du jeu (n'importe lequel, en état de marche : le nouveau garde son état), une batterie de
+      Un générateur du jeu (n'importe lequel, en état de marche : le nouveau garde son état ; l'essence restée
+      dedans est perdue, l'infobulle le dit : le jeu n'a pas d'action pour vider un générateur), une batterie de
       voiture (chargée ou pas : elle sert de pièce), 2 Amplificateurs, 4 Fils électriques, 15 Pièces
       électroniques, 1 Ampoule verte ; tournevis et clé gardés. Le générateur se tient à deux mains : on fait la
       recette en le portant. Le générateur à rayons fabriqué arrive dans les mains (ou au sol : il est alors posé).
@@ -15,10 +16,10 @@
       media/scripts/generated/recipes/recipes_packing.txt) : même action, même durée, possible dans le noir.
     mode:keep = l'outil n'est pas consommé.
 */
-module RayGenerator
+/* Dans le module Base, comme les recettes du jeu : une revue ou un objet ne donne que le nom court de la recette, que le
+   jeu cherche dans Base. Rangée dans RayGenerator, elle manquait au menu « Afficher les recettes » de la revue. */
+module Base
 {
-    imports { Base }
-
     craftRecipe RGEN_AssembleRayGenerator
     {
         timedAction = MakingElectrical,
@@ -27,6 +28,7 @@ module RayGenerator
         AutoLearnAny = Electricity:8,
         Tags = InHandCraft;CanBeDoneFromFloor,
         category = Electrical,
+        Tooltip = Tooltip_RGEN_AssembleRayGenerator,
         SkillRequired = Electricity:5,
         xpAward = Electricity:60,
         inputs
@@ -45,6 +47,11 @@ module RayGenerator
             item 1 RayGenerator.RayGenerator,
         }
     }
+}
+
+module RayGenerator
+{
+    imports { Base }
 
     craftRecipe RGEN_MakeRayCells
     {

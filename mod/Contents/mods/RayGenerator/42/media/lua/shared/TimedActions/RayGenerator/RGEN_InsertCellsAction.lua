@@ -7,7 +7,7 @@
 -- champs nommés comme les paramètres de new : generator, cellType, count) ; le serveur la recrée et appelle
 -- complete. Le serveur ne rappelle pas isValid : complete revérifie donc tout (générateur, place, cellules).
 --
--- Les cellules doivent être dans l'inventaire principal : le menu les y apporte d'abord.
+-- Les cellules doivent être dans l'inventaire principal : le menu les y apporte d'abord. Les favorites restent au joueur.
 -- Le menu « Ajouter du carburant » du jeu ne sert plus pour notre générateur : l'essence est refusée ici aussi,
 -- au cas où une action ISAddFuel arriverait quand même (joueur modifié, autre mod).
 
@@ -34,7 +34,7 @@ function RGEN_InsertCellsAction:isValid()
     if not RG.isCellType(self.cellType) then return false end
     if isClient() and self.begun then return true end
     if RG.cellsThatFit(self.generator) < 1 then return false end
-    return self.character:getInventory():getCountType(self.cellType) > 0
+    return #RG.freeCells(self.character:getInventory(), self.cellType) > 0
 end
 
 function RGEN_InsertCellsAction:waitToStart()
@@ -70,21 +70,18 @@ function RGEN_InsertCellsAction:complete()
     if not validGenerator(gen) or not RG.isCellType(self.cellType) then return false end
     local inv = self.character:getInventory()
     local want = math.floor(tonumber(self.count) or 0)
-    local n = math.min(want, RG.cellsThatFit(gen), inv:getCountType(self.cellType))
+    local cells = RG.freeCells(inv, self.cellType)   -- sans les favorites (0.2.7)
+    local n = math.min(want, RG.cellsThatFit(gen), #cells)
     if n < 1 then return false end
-    local done = 0
-    for _ = 1, n do
-        local cell = inv:getFirstType(self.cellType)
-        if not cell then break end
+    for i = 1, n do
+        local cell = cells[i]
         self.character:removeFromHands(cell)
         inv:Remove(cell)
         sendRemoveItemFromContainer(inv, cell)
-        done = done + 1
     end
-    if done < 1 then return false end
-    gen:setFuel(gen:getFuel() + done * RG.cellFuel(gen))   -- setFuel envoie la valeur aux joueurs (sync)
+    gen:setFuel(gen:getFuel() + n * RG.cellFuel(gen))   -- setFuel envoie la valeur aux joueurs (sync)
     RG.rememberFuel(gen)
-    RG.log("cells in: " .. done .. " x " .. self.cellType .. ", fuel " .. string.format("%.2f", gen:getFuel()))
+    RG.log("cells in: " .. n .. " x " .. self.cellType .. ", fuel " .. string.format("%.2f", gen:getFuel()))
     return true
 end
 

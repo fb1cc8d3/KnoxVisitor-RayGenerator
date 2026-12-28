@@ -30,7 +30,8 @@ local RG = RayGenerator
 RG.Server = RG.Server or {}
 local S = RG.Server
 
-S.known = {}          -- clé "x,y,z" -> générateur à rayons chargé
+S.known = {}          -- générateur à rayons chargé -> lui-même. 0.2.7 : plus par case. Deux peuvent s'y trouver (posé debout sur
+                      -- l'autre, ou fabriqué là) ; l'éteint y remplaçait celui qui tourne, et les fumées revenaient
 S.gasCache = {}       -- bâtiment -> { gas = bool, untilTick = n } : un autre générateur y tourne-t-il ?
 S.tick = 0
 S.CACHE_TICKS = 60
@@ -45,8 +46,8 @@ function S.register(gen)
     if not RG.isRayGenerator(gen) then return false end
     local k = key(gen)
     if not k then return false end
-    if S.known[k] ~= gen then
-        S.known[k] = gen
+    if S.known[gen] == nil then
+        S.known[gen] = gen
         local md = gen:getModData()
         if md.RGEN_fuel == nil then RG.rememberFuel(gen) end
         RG.log("generator seen at " .. k .. ", fuel " .. string.format("%.2f", gen:getFuel()))
@@ -98,8 +99,8 @@ end
 -- 42.23.0) : EveryHours tourne dans l'image N, le générateur passe l'heure dans l'image N+1. La case de chaque
 -- générateur à rayons allumé d'un bâtiment est marquée « extérieur » à EveryHours, puis rendue deux ticks plus tard :
 -- le drapeau n'est plus posé du tout (ni paquet, ni icône, ni blessure, même sur la copie du joueur que tient le
--- serveur). Une case déjà « extérieur » n'est pas touchée. Un générateur à essence garde ses fumées (sa case n'est
--- pas marquée).
+-- serveur). Une case déjà « extérieur » n'est pas touchée. Un générateur à essence garde ses fumées : sa case n'est
+-- pas marquée, même s'il la partage avec un générateur à rayons (0.2.7 : ses fumées disparaissaient).
 S.MASK_TICKS = 2
 S.masked = {}
 S.maskLeft = 0
@@ -112,6 +113,15 @@ function S.unmaskSquares()
     return n
 end
 
+-- Un générateur qui fume tourne-t-il sur cette case ?
+local function smokesOn(sq)
+    local objs = sq:getSpecialObjects()
+    for i = 0, objs:size() - 1 do
+        if RG.smokes(objs:get(i)) then return true end
+    end
+    return false
+end
+
 -- Retourne le nombre de cases marquées.
 function S.maskSquares()
     S.unmaskSquares()
@@ -121,7 +131,7 @@ function S.maskSquares()
         local sq = gen:getSquare()
         if sq and gen:getObjectIndex() ~= -1 and gen:isActivated() and sq:getBuilding() ~= nil then
             local props = sq:getProperties()
-            if not props:has(IsoFlagType.exterior) then
+            if not props:has(IsoFlagType.exterior) and not smokesOn(sq) then
                 props:set(IsoFlagType.exterior)
                 S.masked[#S.masked + 1] = sq
             end

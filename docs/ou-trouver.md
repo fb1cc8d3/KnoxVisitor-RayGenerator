@@ -61,7 +61,7 @@ Louisville, le seul bâtiment de ce type sur la carte »).
 
 | Recette | Compétence | Outils (gardés) | Ingrédients |
 |---|---|---|---|
-| **Assembler un générateur à rayons** (`RGEN_AssembleRayGenerator`) | Électricité 5 ; recette apprise avec la revue, ou d'office à Électricité 8 | tournevis, clé (étiquettes `base:screwdriver`, `base:wrench`) | 1 groupe électrogène du jeu en état de marche (Lectromax, Premium Technologies, ValuTech ou Vieux modèle ; le nouveau garde son état), 1 Batterie de voiture (chargée ou pas : elle sert de pièce), 2 Amplificateurs, 4 Fils électriques, 15 Pièces électroniques, 1 Ampoule - Verte |
+| **Assembler un générateur à rayons** (`RGEN_AssembleRayGenerator`) | Électricité 5 ; recette apprise avec la revue, ou d'office à Électricité 8 | tournevis, clé (étiquettes `base:screwdriver`, `base:wrench`) | 1 groupe électrogène du jeu en état de marche (Lectromax, Premium Technologies, ValuTech ou Vieux modèle ; le nouveau garde son état, l'essence restée dedans est perdue), 1 Batterie de voiture (chargée ou pas : elle sert de pièce), 2 Amplificateurs, 4 Fils électriques, 15 Pièces électroniques, 1 Ampoule - Verte |
 | **Fabriquer des cellules à rayons** (`RGEN_MakeRayCells`) | Électricité 2 | tournevis | la moitié de la charge d'une Pile (71 utilisations), 2 Pièces électroniques → 4 cellules |
 | **Fabriquer des cellules à rayons (batterie de voiture)** (`RGEN_MakeRayCellsCarBattery`) | Électricité 3 | tournevis | 2 % de la charge d'une Batterie de voiture (2 000 utilisations), 2 Pièces électroniques → 4 cellules |
 | **Déballer les cellules à rayons** (`RGEN_UnpackRayCellBox`, 0.2.0) | aucune | aucun | 1 Carton de cellules à rayons → 12 cellules ; aussi par double-clic, possible dans le noir |

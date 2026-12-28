@@ -77,6 +77,19 @@ function RG.isCellType(fullType)
     return false
 end
 
+-- Cellules d'un type que le générateur peut prendre dans cet inventaire : jamais celles que le joueur a mises en favori
+-- (étoile), comme les recettes du jeu et « Tout transférer ». recurse : aussi dans les sacs portés. Le serveur connaît
+-- les favoris (le jeu lui envoie l'étoile : InventoryItem.setFavorite(fav, true)). 0.2.7
+function RG.freeCells(inv, fullType, recurse)
+    local all = recurse and inv:getAllTypeRecurse(fullType) or inv:getAllType(fullType)
+    local free = {}
+    for i = 0, all:size() - 1 do
+        local cell = all:get(i)
+        if not cell:isFavorite() then table.insert(free, cell) end
+    end
+    return free, all:size() - #free
+end
+
 -- Le Cœur du Visiteur (mod Knox Visitor) est-il un générateur sans fumées ? Oui tant que son option « énergie sans
 -- fin » (KnoxVisitor.CoreEnabled, activée par défaut) est active : Knox Visitor efface alors lui-même ses fumées. Il
 -- ne compte donc pas comme « un autre générateur » dans le bâtiment ; sinon chacun des deux mods garderait les
@@ -194,14 +207,18 @@ function RG.rayIn(building)
     return seenIn(building)
 end
 
--- Un générateur qui fume (ni à rayons, ni Cœur du Visiteur sans fumées) allumé à l'intérieur de ce bâtiment ? Une
+-- Ce générateur est-il allumé, et fume-t-il (ni à rayons, ni Cœur du Visiteur sans fumées) ?
+function RG.smokes(o)
+    return instanceof(o, "IsoGenerator") and o:isActivated() and not RG.isRayGenerator(o) and not RG.isFumelessCore(o)
+end
+
+-- Un générateur qui fume allumé à l'intérieur de ce bâtiment ? Une
 -- case « extérieur » ne rend pas le bâtiment toxique (IsoGenerator.update) : un générateur posé là ne compte pas.
 function RG.otherFumes(building)
     local list = getCell():getProcessIsoObjects()
     for i = 0, list:size() - 1 do
         local o = list:get(i)
-        if o and instanceof(o, "IsoGenerator") and o:isActivated() and not RG.isRayGenerator(o)
-                and not RG.isFumelessCore(o) then
+        if o and RG.smokes(o) then
             local sq = o:getSquare()
             if sq and sq:getBuilding() == building and not sq:getProperties():has(IsoFlagType.exterior) then
                 return true

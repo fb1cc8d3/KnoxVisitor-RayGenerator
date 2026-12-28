@@ -11,7 +11,7 @@ Knox Ray Generator adds a home-built generator, red and chrome, put together fro
 instead of gas: **no toxic fumes**, so it can run inside your house, and zombies only hear it from 4 tiles, against
 20 to 25 for a regular generator. Better than a gas generator, but not endless.
 
-Version **0.2.6** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.7** · Build 42.22+ · single player · multiplayer in testing · 6 languages · Mod ID `RayGenerator` · Workshop: [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -100,7 +100,7 @@ Double-click the box to unpack 12 cells, even in the dark.
 
 | Recipe | Skill | Tools (kept) | Ingredients |
 |---|---|---|---|
-| **Assemble Ray Generator** | Electrical 5; learned from the magazine, or on its own at Electrical 8 | Screwdriver, Wrench | 1 working generator from the game (any kind; the new one keeps its condition), 1 Car Battery (charged or not), 2 Amplifiers, 4 Electrical Wires, 15 Scrap Electronics, 1 Light Bulb - Green |
+| **Assemble Ray Generator** | Electrical 5; learned from the magazine, or on its own at Electrical 8 | Screwdriver, Wrench | 1 working generator from the game (any kind; the new one keeps its condition, but **any fuel left in it is lost**), 1 Car Battery (charged or not), 2 Amplifiers, 4 Electrical Wires, 15 Scrap Electronics, 1 Light Bulb - Green |
 | **Make Ray Cells** | Electrical 2 | Screwdriver | half a Battery's charge + 2 Scrap Electronics → 4 cells |
 | **Make Ray Cells (Car Battery)** | Electrical 3 | Screwdriver | 2 % of a Car Battery's charge + 2 Scrap Electronics → 4 cells |
 | **Unpack Ray Cells** | none | none | 1 Box of Ray Cells → 12 cells (or double-click) |
@@ -162,7 +162,9 @@ player draws the 3D model, the menu and the info window.
   (the whole Knox series and Deadhide, a dedicated server, a hosted game and single player): Fill up with cells from
   both mods puts them all in (fixed in 0.2.6: in multiplayer the Retro Ray Gun's cells used to stay in the
   inventory), gas and the Ray Saber's cell refused, four full hours switched on without any fumes, a charge pushed up
-  from a player's game cancelled by the server, picked up and placed again with its charge. Not yet seen in game: the
+  from a player's game cancelled by the server, picked up and placed again with its charge. On 2026-12-26 (single player, a dedicated server and a hosted game): cells
+  carried in a bag go into the generator (fixed in 0.2.7: they used to stay in the bag). On 2026-12-28 (same three modes): favorite cells
+  stay with you. Not yet seen in game: the
   noise for zombies (a bench test did not tell it apart from the game's generator), the 58-K box found as loot, the languages (the server side is also checked
   by an off-game test bench); details in the [CHANGELOG](CHANGELOG.md).
 
@@ -196,7 +198,7 @@ The Ray Generator is a real game generator: once placed, the game handles connec
 and saving. The game recognizes it by its floor tile (the red generator facing south, which no item of the game uses)
 and reads its noise (4 tiles) and wear (1 chance in 120 per hour of running, against 30 for the red one) from the mod's
 item. A 3D model is tied to that tile, so you see the jar instead of the red generator. The game's tank stays the
-same; each cell adds a twentieth of it, and the consumption is the game's own. "Add Fuel" is removed from the menu and
+same; each cell adds a twentieth of it by default, and the consumption is the game's own. "Add Fuel" is removed from the menu and
 the game's refuel action refuses it; "Insert Cells" takes its place. Only a running generator makes a building toxic,
 when it is switched on and at every full hour. For a Ray Generator, the server keeps the game from setting that flag
 on the hour, and clears it if it comes anyway, as long as no other generator gives off fumes there (a gas generator;
@@ -223,7 +225,8 @@ not show, as in the game's own texts.
 
 - **I can't see the recipe?** Read the magazine (or reach Electrical 8), have Electrical 5, and have one of the game's
   generators in your hands, or on the floor next to you, with the other parts at hand.
-- **"Insert Cells" is greyed out?** The generator is full, or you have no Ray Cells.
+- **"Insert Cells" is greyed out?** The generator is full, or you have no Ray Cells. Cells marked as favorites (the
+  star) are never used: they stay with you.
 - **I never find the magazine?** It is rare on purpose: see [Where to find it](#where-to-find-it), or level
   Electrical to 8.
 - **It sounds like an engine?** Yes, the game's sound (see Known issues); zombies only hear it from 4 tiles.

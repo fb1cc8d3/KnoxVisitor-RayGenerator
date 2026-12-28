@@ -2,6 +2,65 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.7 — 28/12/2026 (les cellules rangées dans un sac entrent dans le générateur)
+
+**Correction.** « Insérer des cellules » avec des cellules rangées dans un sac ne faisait rien : elles étaient comptées
+dans l'infobulle, le personnage marchait jusqu'au générateur, et les cellules restaient dans le sac, sans message. Avec
+quelques cellules en poche et le reste dans un sac, seules celles de la poche entraient. Le mod demandait les transferts
+vers l'inventaire, puis la marche ; or la marche du jeu commence par vider la file d'actions du personnage : les
+transferts étaient perdus. En solo comme en multijoueur. Point noté ⏳ depuis la 0.1.0. Rien ne change pour un générateur
+déjà posé.
+
+### Ce qui change pour les joueurs
+- Les cellules portées dans un sac entrent dans le générateur, comme celles de l'inventaire.
+- Double-cliquer sur le Carton de cellules à rayons ne faisait rien. Le carton se déballe maintenant en 12 cellules.
+- L'infobulle de « 5 cellules » et de « Remplir » annonçait trop de charge quand l'option *Cellules pour un plein* ne
+  divise pas 100 (à 30 cellules, 5 cellules : 20 % au lieu de 17). Les infobulles des objets disent maintenant que « 20 »
+  est la valeur par défaut, dans les 9 langues.
+- « Insérer des cellules » prenait aussi les cellules mises en favori, par exemple celles gardées pour le pistolet à
+  rayons ; on ne peut pas les ressortir du générateur. Elles restent maintenant sur le joueur, et le menu le dit.
+- L'infobulle d'*Assembler un générateur à rayons* prévient que l'essence restée dans le générateur utilisé est perdue :
+  elle disparaissait sans un mot. Le jeu n'a pas d'action pour vider un générateur.
+- « Afficher les recettes » sur la revue ouvrait une liste vide. L'assemblage y est maintenant.
+- Multijoueur : deux générateurs à rayons sur la même case, dont un éteint posé en second, et les fumées revenaient dans le
+  bâtiment à chaque heure. L'allumé reste sans fumées.
+- Un groupe à essence allumé sur la même case qu'un générateur à rayons perdait ses fumées : il tournait dans une maison
+  sans danger. Il fume comme les autres.
+- **Option *Multiplicateur de butin du générateur à rayons* changée sur un serveur en marche** : elle ne comptait qu'au redémarrage suivant. Elle est maintenant
+  prise en compte en 10 minutes de jeu, pour les meubles pas encore ouverts.
+
+- L'infobulle du générateur tenait sur une seule ligne, plus large que bien des écrans. Elle est coupée, dans les 9 langues.
+
+### Technique
+- `client/RayGenerator/RGEN_Client.lua`, `C.insert` : la marche (`luautils.walkAdj`) d'abord, puis les transferts, puis
+  les actions.
+- `RGEN_Items.txt` : `DoubleClickRecipe` avec son module (`RayGenerator.RGEN_UnpackRayCellBox`). Sans lui,
+  `getCraftRecipe` ne cherche que dans `Base`, comme pour Retro Ray Gun 0.1.0.
+- `dev/test_raygen.lua` : la marche factice vide la file, comme celle du jeu, et les transferts passent par la file ; 19
+  cas (2 nouveaux : cellules dans un sac, du menu au réservoir ; cellules en favori ; l'ancien code y échoue),
+  78 mutations (14 nouvelles), toutes attrapées.
+- `RGEN_Server.lua` : `S.known` a pour clé le générateur, plus sa case ; le dernier enregistré y remplaçait l'autre. Vérifié
+  aussi hors jeu avec les vraies classes du jeu 42.23 (deux `IsoGenerator` sur une case, bâtiment toxique ou non).
+- `S.maskSquares` ne marque plus « extérieur » une case où tourne aussi un générateur qui fume (`RG.smokes`) : le jeu lit
+  cette marque pour tous les générateurs de la case.
+- `RG.freeCells` (`shared/RayGenerator/RGEN_Core.lua`) : les cellules d'un type sans les favorites, pour le menu et pour
+  l'action (donc aussi sur le serveur).
+- `RGEN_Recipes.txt` : `RGEN_AssembleRayGenerator` dans `module Base`. Une revue ne donne que le nom court d'une recette, que
+  le jeu ne cherche que là (essayé avec les vraies classes du jeu 42.23.0). La recette déjà apprise le reste.
+- `RGEN_Recipes.txt` : `Tooltip` de la recette ; deux nouvelles clés de texte dans les 9 langues.
+- Trouvé par la nouvelle règle `walk-clears-queue` du lint de pz-modkit 0.5.135.
+- README (anglais et français, essais), `docs/technique.md` § 4, `docs/essais.md`.
+
+### Tests en jeu (banc de pz-modkit, jeu 42.23.0)
+- ❌ Témoin, 0.2.6, solo : 5 Cellules à rayons dans un sac, « Remplir » : charge 0, les 5 cellules toujours dans le sac.
+- ✅ 0.2.7, même essai en solo, sur serveur dédié (bob) et en partie hébergée (alice, invitée) : charge 2,50 sur 10, plus
+  aucune cellule ; le serveur est d'accord ; 0 erreur Lua. Filmé.
+- ✅ Serveur dédié, partie hébergée et solo (28/12/2026) : 12 cellules dont 8 en favori, « Remplir » : 4 insérées, les 8 gardées ;
+  le menu les annonce.
+- ✅ Serveur dédié : « Afficher les recettes » sur la revue ; double-clic sur le carton, 12 cellules ; deux générateurs à rayons sur
+  une case dans un bâtiment, sans fumées.
+- ⏳ L'infobulle de la recette, et un groupe à essence sur la même case.
+
 ## 0.2.6 — 17/12/2026 (« Remplir » met aussi les cellules du Retro Ray Gun en multijoueur)
 
 Publiée sur GitHub le 17/12/2026 ; pas encore envoyée sur le Workshop, qui reste en 0.2.5.
@@ -320,7 +379,7 @@ Première version : le générateur à rayons, copie humaine du Cœur du Visiteu
 - ⏳ Le modèle 3D s'affiche à la place du générateur rouge, bien tourné (cadrans à gauche, batterie à droite).
 - ⏳ La recette apparaît après la revue ; elle marche en tenant un générateur à deux mains ; où arrive le générateur fabriqué (mains ou sol).
 - ⏳ Poser, brancher, allumer : la maison a le courant ; ramasser rend un générateur à rayons avec sa charge.
-- ⏳ « Insérer des cellules » : 1, 5, remplir ; cellules prises dans un sac ; plein = grisé.
+- ⏳ « Insérer des cellules » : 1, 5, remplir ; cellules prises dans un sac (❌ vu le 26/12/2026, corrigé en 0.2.7) ; plein = grisé.
 - ⏳ Pas de « Ajouter du carburant » avec un bidon d'essence en main.
 - ⏳ Allumé dans la maison : pas de fumées (pas de fatigue qui monte), fenêtre d'infos sans avertissement.
 - ⏳ Zombies : ne viennent pas de loin au bruit.

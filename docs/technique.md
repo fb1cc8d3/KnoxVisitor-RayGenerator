@@ -97,13 +97,17 @@ peut rater son démarrage) en environ 4 000 heures, soit environ 5 mois et demi 
 - **Après le jeu** (`OnFillWorldObjectContextMenu`), le mod ajoute « Insérer des cellules » au même sous-menu, avec
   les choix 1 cellule, 5 cellules et « Remplir : N cellules » (N = ce qui tient et ce que le joueur a), une infobulle
   « Charge : jusqu'à +X % », et la liste des cellules disponibles par type. Grisé avec une infobulle quand le
-  générateur est plein ou sans cellules. Les cellules des sacs transportés sont d'abord mises dans l'inventaire principal
-  (`ISInventoryPaneContextMenu.transferIfNeeded`), puis le joueur marche jusqu'au générateur (`luautils.walkAdj`).
+  générateur est plein ou sans cellules. Les cellules **en favori** (l'étoile) ne sont ni comptées ni prises
+  (`RG.freeCells`, dans le menu comme dans l'action, donc aussi sur le serveur, à qui le jeu envoie l'étoile) : elles
+  servent peut-être au pistolet à rayons, et on ne les ressort pas du réservoir (0.2.7). Le joueur marche d'abord jusqu'au générateur
+  (`luautils.walkAdj`), puis les cellules des sacs transportés sont mises dans l'inventaire principal
+  (`ISInventoryPaneContextMenu.transferIfNeeded`). Dans cet ordre : `walkAdj` vide la file d'actions du joueur, et les
+  transferts mis en file avant elle étaient perdus (corrigé en 0.2.7).
 - **L'action `RGEN_InsertCellsAction`** (`shared/TimedActions/`) : durée 50 + 15 par cellule ; animation de fouille
   basse et son `RGEN_CellsIn` chez le joueur. Elle retire les cellules et ajoute la charge dans `complete()`, qui
   tourne en solo ou sur le serveur, jamais chez un client (vérifié : `LuaTimedActionNew.complete`,
   `NetTimedAction.set/parse`, `PZNetKahluaTableImpl.save`). Le serveur ne rappelle pas `isValid` : `complete()`
-  revérifie tout (générateur, place, cellules). Chez le joueur, une fois l'action commencée, `isValid` ne regarde plus
+  revérifie tout (générateur, place, cellules hors favorites). Chez le joueur, une fois l'action commencée, `isValid` ne regarde plus
   que le générateur et le type de cellule (0.2.6) : le serveur retire les cellules avant que l'action finisse chez le
   joueur, et un `isValid` faux l'arrêtait (`stop`), ce qui vide toute la file d'actions ; la seconde action de
   « Remplir » (les cellules de Knox Retro Ray Gun) disparaissait (banc du 17/12/2026, partie hébergée). `setFuel` est
@@ -138,8 +142,8 @@ peut rater son démarrage) en environ 4 000 heures, soit environ 5 mois et demi 
      la case de chaque générateur à rayons allumé d'un bâtiment est marquée « extérieur » (`PropertyContainer:set`),
      puis rendue deux ticks plus tard (`unset`) : le jeu ne pose plus du tout le drapeau à l'heure pleine (ni paquet,
      ni icône, ni blessure, même sur la copie du serveur). Une case déjà « extérieur » n'est pas touchée ; la case
-     d'un générateur à essence non plus (ses fumées restent). Un générateur posé dans la dernière minute est relu à
-     ce moment-là (`S.scan`).
+     d'un générateur à essence non plus, même partagée avec un générateur à rayons (0.2.7) : ses fumées restent. Un
+     générateur posé dans la dernière minute est relu à ce moment-là (`S.scan`).
   2. **Effacements** (serveur et solo) : dès qu'un joueur allume un générateur à rayons (`ISActivateGenerator.complete`,
      exécutée par le serveur, est enveloppée : `setActivated(true)` pose le drapeau tout de suite), puis à chaque tick :
      si un générateur à rayons est allumé dans un bâtiment toxique et qu'**aucun autre générateur** qui fume n'y tourne,
@@ -192,7 +196,8 @@ et ne nomme aucun autre mod. Butin : `ou-trouver.md`.
 `OnPreDistributionMerge`, avec des poids multipliés par l'option « Multiplicateur de butin du générateur à rayons »
 (`LootMultiplier`, 0 = jamais). Les listes sont remplies au chargement, avant que les options de la sauvegarde soient connues : à
 `OnInitGlobalModData`, si l'option a changé, le mod retire ses entrées, les remet avec le bon poids et relance
-`ItemPickerJava.Parse` (solo et serveur). Seuls les meubles remplis après cela en profitent. Pour comparer : la revue
+`ItemPickerJava.Parse` (solo et serveur). Depuis la 0.2.7, l'option est aussi relue toutes les 10 minutes de jeu
+(`EveryTenMinutes`) : changée sur un serveur en marche, elle compte sans redémarrage. Seuls les meubles remplis après cela en profitent. Pour comparer : la revue
 du jeu qui apprend les générateurs (`ElectronicsMag4`) a un poids de 6 dans `CrateGenerator` et de 2 ailleurs ; la
 nôtre est plus rare. Chances par meuble : `ou-trouver.md`.
 
@@ -200,7 +205,8 @@ nôtre est plus rare. Chances par meuble : `ou-trouver.md`.
 
 Aucun fichier remplacé. Fonctions enveloppées, qui ne changent rien pour les autres générateurs :
 `ISAddFuel.isValid`, `ISAddFuel.complete`, `ISWorldObjectContextMenu.onAddFuelGenerator`,
-`ISWorldObjectContextMenu.doAddFuelGenerator`, `ISGeneratorInfoWindow.getRichText`, `ISGeneratorInfoWindow.setObject`.
+`ISWorldObjectContextMenu.doAddFuelGenerator`, `ISGeneratorInfoWindow.getRichText`, `ISGeneratorInfoWindow.setObject`,
+`ISActivateGenerator.complete` (effacement des fumées, § 5).
 
 - **Conflits** : aucun connu. Un mod qui utiliserait la tuile `appliances_misc_01_1` pour son propre générateur
   entrerait en conflit.
@@ -231,13 +237,13 @@ que l'objet de l'autre mod existe (`getScriptManager():FindItem`).
 - **Générateur à rayons et Cœur du Visiteur dans le même bâtiment : corrigé en 0.2.2.** Chaque mod n'efface les
   fumées que si aucun *autre* générateur qui fume ne tourne dans le bâtiment. Jusqu'à la 0.2.1,
   `S.otherGeneratorRunning` (`RGEN_Server.lua`) comptait le Cœur comme un autre générateur, et `Core.otherFumes`
-  (Knox Visitor) compte le générateur à rayons comme un vrai générateur : aucun des deux
+  (Knox Visitor, jusqu'à sa 0.7.1) comptait le générateur à rayons comme un vrai générateur : aucun des deux
   n'effaçait le drapeau, et le bâtiment restait toxique avec les réglages par défaut (trouvé en relisant le code le
   2026-12-04, pas vu en jeu). Depuis la 0.2.2, `S.otherGeneratorRunning` ignore le Cœur grâce à `RG.isFumelessCore`
   (`RGEN_Core.lua`) : un générateur dont `IsoGenerator.getGeneratorItemType()` vaut `KnoxVisitor.VisitorCore` (le
   type que le jeu lit sur sa tuile ; ramassé, il rend bien un Cœur), sauf si l'option de partie
-  `KnoxVisitor.CoreEnabled` est coupée (le Cœur brûle alors de l'essence et fume : il compte). Knox Visitor ne change
-  pas : c'est le générateur à rayons qui efface le drapeau. Depuis la 0.2.5 (et Knox Visitor 0.5.12 pour le Cœur),
+  `KnoxVisitor.CoreEnabled` est coupée (le Cœur brûle alors de l'essence et fume : il compte). C'est donc le générateur à
+  rayons qui efface le drapeau ; depuis sa 0.7.2, Knox Visitor le reconnaît aussi. Depuis la 0.2.5 (et Knox Visitor 0.5.12 pour le Cœur),
   chacun des deux masque aussi sa propre case à l'heure pleine (§ 5) : dans une maison qui a les deux, le jeu ne pose
   plus le drapeau. Sans Knox Visitor, aucun générateur n'a ce type et rien ne change. Banc : cas « Cœur du Visiteur
   (Knox Visitor) dans le même bâtiment » et 3 mutations.

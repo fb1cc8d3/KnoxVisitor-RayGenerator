@@ -12,7 +12,7 @@ Knox Ray Generator ajoute un générateur fait maison, rouge et chrome, monté a
 aux **cellules** au lieu de l'essence : **pas de fumées toxiques**, il peut tourner dans la maison, et les zombies ne
 l'entendent qu'à 4 cases, contre 20 à 25 pour un générateur du jeu. Meilleur qu'un groupe électrogène, mais pas infini.
 
-Version **0.2.6** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
+Version **0.2.7** · Build 42.22+ · solo · multijoueur en test · 6 langues · Mod ID `RayGenerator` · Workshop : [3851406433](https://steamcommunity.com/sharedfiles/filedetails/?id=3851406433)
 
 <!-- in-game animation: coming -->
 
@@ -103,7 +103,7 @@ carton. Double-cliquez dessus pour le déballer en 12 cellules, même dans le no
 
 | Recette | Compétence | Outils (gardés) | Ingrédients |
 |---|---|---|---|
-| **Assembler un générateur à rayons** | Électricité 5 ; apprise avec la revue, ou d'office à Électricité 8 | Tournevis, Clé à molette | 1 groupe électrogène du jeu en état de marche (n'importe lequel ; le nouveau garde son état), 1 Batterie de voiture (chargée ou pas), 2 Amplificateurs, 4 Fils électriques, 15 Pièces électroniques, 1 Ampoule - Verte |
+| **Assembler un générateur à rayons** | Électricité 5 ; apprise avec la revue, ou d'office à Électricité 8 | Tournevis, Clé à molette | 1 groupe électrogène du jeu en état de marche (n'importe lequel ; le nouveau garde son état, mais **l'essence restée dedans est perdue**), 1 Batterie de voiture (chargée ou pas), 2 Amplificateurs, 4 Fils électriques, 15 Pièces électroniques, 1 Ampoule - Verte |
 | **Fabriquer des cellules à rayons** | Électricité 2 | Tournevis | la moitié de la charge d'une Pile + 2 Pièces électroniques → 4 cellules |
 | **Fabriquer des cellules à rayons (batterie de voiture)** | Électricité 3 | Tournevis | 2 % de la charge d'une Batterie de voiture + 2 Pièces électroniques → 4 cellules |
 | **Déballer les cellules à rayons** | aucune | aucun | 1 Carton de cellules à rayons → 12 cellules (ou double-clic) |
@@ -165,8 +165,10 @@ debug). Chaque joueur dessine lui-même le modèle 3D, le menu et la fenêtre d'
   d'après le serveur. Le 17/12/2026 (toute la série Knox et Deadhide, serveur dédié, partie hébergée et solo) :
   « Remplir » avec les cellules des deux mods les met toutes (corrigé en 0.2.6 : en multijoueur, les cellules du Retro
   Ray Gun restaient dans l'inventaire), essence et cellule du Ray Saber refusées, quatre heures pleines allumé sans
-  aucune fumée, charge montée depuis le jeu d'un joueur annulée par le serveur, ramassé puis reposé avec sa charge. Pas
-  encore vus en jeu : le bruit pour les zombies (un essai du banc ne le distingue pas du générateur du jeu), le carton 58-K trouvé dans le butin, les
+  aucune fumée, charge montée depuis le jeu d'un joueur annulée par le serveur, ramassé puis reposé avec sa charge. Le 26/12/2026
+  (solo, serveur dédié et partie hébergée) : les cellules rangées dans un sac entrent dans le générateur (corrigé en
+  0.2.7 : elles restaient dans le sac). Le 28/12/2026 (mêmes trois modes) : les cellules en favori restent sur vous.
+  Pas encore vus en jeu : le bruit pour les zombies (un essai du banc ne le distingue pas du générateur du jeu), le carton 58-K trouvé dans le butin, les
   langues (le côté serveur est aussi contrôlé par un banc d'essai hors jeu) ; détails dans le
   [CHANGELOG](CHANGELOG.md).
 
@@ -203,7 +205,7 @@ Le générateur à rayons est un vrai générateur du jeu : une fois posé, le j
 appareils, des réparations et de la sauvegarde. Le jeu le reconnaît à sa tuile (le générateur rouge tourné vers le
 sud, qu'aucun objet du jeu n'utilise) et lit dans l'objet du mod son bruit (4 cases) et son usure (1 chance sur 120 par
 heure de marche, contre 30 pour le rouge). Un modèle 3D est lié à cette tuile : vous voyez le bocal à la place du
-générateur rouge. Le réservoir du jeu reste le même ; chaque cellule en ajoute un vingtième, et la consommation est
+générateur rouge. Le réservoir du jeu reste le même ; chaque cellule en ajoute un vingtième par défaut, et la consommation est
 celle du jeu. « Ajouter du carburant » disparaît du menu et l'action du jeu le refuse ; « Insérer des cellules » prend
 sa place. Seul un générateur allumé rend un bâtiment toxique, à l'allumage et à chaque heure pleine. Pour un
 générateur à rayons, le serveur empêche le jeu de poser ce drapeau à l'heure pleine, et l'efface s'il vient quand même,
@@ -231,7 +233,8 @@ caractères simplifiés : ceux qui manquent ne s'affichent pas, comme dans les t
 
 - **Je ne vois pas la recette ?** Il faut lire la revue (ou Électricité 8), avoir Électricité 5, et avoir un groupe
   électrogène du jeu en main, ou posé au sol à côté de vous, avec les autres pièces à portée.
-- **« Insérer des cellules » est grisé ?** Le générateur est plein, ou vous n'avez pas de Cellules à rayons.
+- **« Insérer des cellules » est grisé ?** Le générateur est plein, ou vous n'avez pas de Cellules à rayons. Les cellules
+  mises en favori (l'étoile) ne sont jamais prises : elles restent sur vous.
 - **Je ne trouve jamais la revue ?** Elle est rare exprès : voir [Où le trouver](#où-le-trouver), ou montez Électricité
   jusqu'à 8.
 - **Il fait le bruit d'un moteur ?** Oui, le son du jeu (voir Limites connues) ; les zombies, eux, ne l'entendent qu'à

@@ -145,7 +145,10 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
     end
 
     -- objets d'inventaire et conteneurs
-    G.newItem = function(fullType) return { fullType = fullType, getFullType = function(s) return s.fullType end } end
+    G.newItem = function(fullType)
+        return { fullType = fullType, getFullType = function(s) return s.fullType end,
+                 isFavorite = function(s) return s.favorite == true end }
+    end
     G.newContainer = function(name)
         local c = { name = name, items = {}, removed = {} }
         local function match(t, it) return it.fullType == t end
@@ -160,6 +163,11 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
             local n = self:getCountType(t)
             for _, b in ipairs(self:bags()) do n = n + b:getCountType(t) end
             return n
+        end
+        function c:getAllType(t)
+            local out = {}
+            for _, it in ipairs(self.items) do if match(t, it) then table.insert(out, it) end end
+            return G.jlist(out)
         end
         function c:getAllTypeRecurse(t)
             local out = {}
@@ -237,14 +245,33 @@ local function newMachine(mode)   -- mode : "solo" | "server" | "client"
             return s
         end
         G.getTexture = function(n) return "tex:" .. n end
+        -- file d'actions du joueur, comme dans le jeu (42.23.0) : un transfert attend son tour, et
+        -- luautils.walkAdj vide la file avant de marcher, sauf si keepActions est vrai (0.2.7)
         G.queue = {}
-        G.transfers = {}
         G.ISTimedActionQueue = { add = function(a) table.insert(G.queue, a) end }
         G.ISInventoryPaneContextMenu = { transferIfNeeded = function(p, it)
-            table.insert(G.transfers, it)
-            if it.container ~= p.inv then it.container:Remove(it); p.inv:add(it) end
+            if it.container ~= p.inv then table.insert(G.queue, { transfer = it, player = p }) end
         end }
-        G.luautils = { walkAdj = function() return true end }
+        G.walkOk = true
+        G.luautils = { walkAdj = function(p, _, keepActions)
+            if not keepActions then G.queue = {} end
+            if G.walkOk then table.insert(G.queue, { walk = true, player = p }) end
+            return G.walkOk
+        end }
+        -- joue la file : une action refusée (isValid) arrête tout, comme dans le jeu
+        G.runQueue = function()
+            local done = {}
+            while #G.queue > 0 do
+                local a = table.remove(G.queue, 1)
+                if a.walk then table.insert(done, "walk")
+                elseif a.transfer then
+                    a.transfer.container:Remove(a.transfer); a.player.inv:add(a.transfer)
+                    table.insert(done, "transfer")
+                elseif a:isValid() then a:complete(); table.insert(done, "insert:" .. a.count)
+                else G.queue = {}; table.insert(done, "refused") end
+            end
+            return table.concat(done, ",")
+        end
         local function newMenu()
             local m = { options = {}, subs = {} }
             function m:addOption(name, target, fn, ...)
@@ -327,6 +354,13 @@ local function giveCells(G, p, t, n, bag)
         c = p.inv.subs[1]
     end
     for _ = 1, n do c:add(G.newItem(t)) end
+end
+
+-- Le menu du jeu sur un générateur, avec son sous-menu « Générateur ».
+local function genMenu(G)
+    local ctx, sub = G.newMenu(), G.newMenu()
+    ctx:addSubMenu(ctx:addOption("ContextMenu_Generator"), sub)
+    return { ctx = ctx, sub = sub }
 end
 
 -- Une image du jeu pour ce personnage (ordre mesuré en jeu, 42.23.0) : OnPlayerUpdate, puis la blessure si son
@@ -593,12 +627,20 @@ case("serveur : fumées, charge, registre", function()
     local g3 = G.newGenerator("RayGenerator.RayGenerator", G.newSquare(60, 60, 0, nil, true))
     table.insert(G.processList, g3)
     G.fire("EveryOneMinute")
-    check(S.known["60,60,0"] == g3, "générateur posé trouvé chaque minute")
-    check(S.known["11,20,0"] == nil, "générateur du jeu jamais enregistré")
+    check(S.known[g3] == g3, "générateur posé trouvé chaque minute")
+    check(S.known[vg] == nil, "générateur du jeu jamais enregistré")
     -- générateur ramassé
     g3.index = -1; g2.index = -1
     G.fire("OnTick")
-    check(S.known["60,60,0"] == nil and S.known["50,50,0"] == nil, "générateurs retirés oubliés")
+    check(S.known[g3] == nil and S.known[g2] == nil, "générateurs retirés oubliés")
+    -- 0.2.7 : deux sur la même case, celui qui tourne d'abord ; l'éteint ne le fait pas oublier
+    local g4 = G.newGenerator("RayGenerator.RayGenerator", sq)
+    table.insert(G.processList, g4)
+    G.fire("EveryOneMinute")
+    vg.activated, S.gasCache, b.toxic = false, {}, true
+    G.fire("OnTick")
+    check(S.known[gen] == gen and S.known[g4] == g4, "deux générateurs sur une case : un seul connu")
+    check(b.toxic == false, "deux générateurs sur une case, l'allumé d'abord : fumées gardées")
 end)
 
 case("solo : heures pleines sans fumées (masque, allumage, garde)", function()
@@ -677,6 +719,24 @@ case("serveur : masque horaire, la copie du joueur n'est pas blessée", function
     S.gasCache = {}
     G.fire("OnTick")
     check(b.toxic == false, "essence éteinte : effacées")
+    -- ... aussi quand il partage la case d'un générateur à rayons (0.2.7), et la case reste sans marque
+    local both = G.newGenerator("Base.Generator", sq)
+    both.activated = true
+    table.insert(G.processList, both)
+    local RGfumes = G.RayGenerator.fumesUntil
+    for h = 1, 3 do
+        for k in pairs(RGfumes) do RGfumes[k] = nil end      -- le « oui » gardé une seconde ne doit pas cacher le défaut
+        S.gasCache = {}
+        b.toxic = false
+        fullHour(G, { gen, both }, p, true)
+        check(b.toxic == true, "essence sur la même case, heure " .. h .. " : fumées gardées")
+    end
+    both.activated = false
+    S.gasCache = {}
+    G.fire("OnTick")
+    G.clock = G.clock + 5000
+    fullHour(G, { gen, both }, p, true)
+    check(b.toxic == false, "essence éteinte sur la même case : pas de fumées")
     -- option NoFumes coupée : pas de masque, le jeu pose le drapeau
     G.SandboxVars.RayGenerator.NoFumes = false
     fullHour(G, { gen }, p, true)
@@ -829,13 +889,27 @@ case("joueur : menu « Insérer des cellules »", function()
     for _, o in ipairs(m.options) do table.insert(labels, o.name) end
     check(#labels == 3 and labels[1] == "ContextMenu_RGEN_InsertOne" and labels[2] == "ContextMenu_RGEN_InsertN|5"
         and labels[3] == "ContextMenu_RGEN_InsertAll|7", "choix 1 / 5 / remplir 7 : " .. table.concat(labels, ","))
+    -- 0.2.7 : la charge annoncée, juste aussi quand l'option ne divise pas 100 (30 cellules pour un plein)
+    check(m.options[2].toolTip.description == "Tooltip_RGEN_Gain|25", "5 cellules sur 20 : 25 %")
+    G.SandboxVars.RayGenerator.CellsPerTank = 30
+    local ctx30, sub30 = menu()
+    local m30 = sub30:getSubMenu(C.addCellsMenu(0, ctx30, {}, gen).subOption)
+    check(m30.options[1].toolTip.description == "Tooltip_RGEN_Gain|4" and m30.options[2].toolTip.description
+        == "Tooltip_RGEN_Gain|17", "1 et 5 cellules sur 30 : 4 et 17 % : " .. tostring(m30.options[2].toolTip.description))
+    G.SandboxVars.RayGenerator.CellsPerTank = nil
     -- clic sur « remplir »
     local o = m.options[3]
     o.onSelect(o.target, table.unpack(o.params))
-    check(#G.transfers == 7, "cellules d'abord mises dans l'inventaire principal")
-    check(#G.queue == 1 and G.queue[1].count == 7 and G.queue[1].cellType == RG.CELL and G.queue[1].generator == gen,
-        "une action de 7 cellules")
-    check(p.inv:getCountType(RG.CELL) == 7, "toutes dans l'inventaire principal")
+    -- 0.2.7 : la marche, puis les 4 cellules du sac, puis l'action (avant : la marche vidait la file)
+    check(#G.queue == 6 and G.queue[1].walk and G.queue[2].transfer and G.queue[5].transfer,
+        "la marche d'abord, puis les 4 cellules du sac")
+    local act = G.queue[6]
+    check(act and act.count == 7 and act.cellType == RG.CELL and act.generator == gen, "une action de 7 cellules")
+    G.queue = {}
+    -- le générateur hors d'atteinte : rien en file
+    G.walkOk = false
+    o.onSelect(o.target, table.unpack(o.params))
+    check(#G.queue == 0, "pas de chemin : rien en file, les cellules restent dans le sac")
     -- plein
     gen.fuel = 10
     ctx = menu()
@@ -850,6 +924,66 @@ case("joueur : menu « Insérer des cellules »", function()
     G.ISWorldObjectContextMenu.fetchVars.generator = gen
     G.fire("OnFillWorldObjectContextMenu", 0, ctx, {}, false)
     check(#sub.options == 2, "option ajoutée à notre générateur")
+end)
+
+case("solo : cellules dans un sac, du menu au réservoir (0.2.7)", function()
+    for _, split in ipairs({ { 0, 5 }, { 2, 3 }, { 5, 0 } }) do
+        local G, gen, p = setup("solo")
+        local RG, C = G.RayGenerator, G.RayGenerator.Client
+        G.players[0] = p
+        if split[1] > 0 then giveCells(G, p, RG.CELL, split[1]) end
+        if split[2] > 0 then giveCells(G, p, RG.CELL, split[2], true) end
+        gen.fuel = 0
+        C.insert({}, gen, 0, 5)
+        local trace = G.runQueue()
+        local name = split[1] .. " en main, " .. split[2] .. " dans le sac : "
+        check(trace == "walk," .. ("transfer,"):rep(split[2]) .. "insert:5", name .. trace)
+        check(near(gen.fuel, 5 * RG.cellFuel(gen)), name .. "charge " .. tostring(gen.fuel))
+        local _, left = C.available(p)
+        check(left == 0, name .. "plus de cellules sur le joueur")
+    end
+end)
+
+case("cellules en favori : jamais prises (0.2.7)", function()
+    -- solo, du menu au réservoir : 6 cellules d'énergie gardées pour le pistolet (étoile), dont 2 dans un sac
+    local G, gen, p = setup("solo")
+    local RG, C = G.RayGenerator, G.RayGenerator.Client
+    G.players[0] = p
+    G.scriptItems[RG.RRG_CELL] = true
+    giveCells(G, p, RG.RRG_CELL, 4); giveCells(G, p, RG.RRG_CELL, 2, true)
+    for _, c in ipairs({ p.inv, p.inv.subs[1] }) do
+        for _, it in ipairs(c.items) do if it.fullType == RG.RRG_CELL then it.favorite = true end end
+    end
+    gen.fuel = 0
+    local opt = C.addCellsMenu(0, genMenu(G).ctx, {}, gen)
+    check(opt.notAvailable and opt.toolTip.description == "Tooltip_RGEN_FavoritesKept", "que des favorites : le menu dit pourquoi")
+    giveCells(G, p, RG.CELL, 3)
+    giveCells(G, p, RG.RRG_CELL, 1)             -- une ordinaire, rangée après les favorites
+    opt = C.addCellsMenu(0, genMenu(G).ctx, {}, gen)
+    check(not opt.notAvailable and opt.toolTip.description:find(RG.RRG_CELL .. " : 1", 1, true) ~= nil
+        and opt.toolTip.description:find("Tooltip_RGEN_FavoritesKept", 1, true) ~= nil, "infobulle : " .. opt.toolTip.description)
+    C.insert({}, gen, 0, 20)
+    check(G.runQueue() == "walk,insert:3,insert:1", "3 cellules à rayons et 1 cellule d'énergie")
+    check(near(gen.fuel, 4 * RG.cellFuel(gen)), "charge de 4 cellules : " .. gen.fuel)
+    local n = 0
+    for _, c in ipairs({ p.inv, p.inv.subs[1] }) do for _, it in ipairs(c.items) do if it.favorite then n = n + 1 end end end
+    check(n == 6 and #p.inv.items == 4 and #p.inv.subs[1].items == 2, "les 6 favorites toujours à leur place")
+    -- une cellule ordinaire dans un sac dont la première est favorite : la bonne est déplacée
+    giveCells(G, p, RG.RRG_CELL, 1, true)
+    C.insert({}, gen, 0, 1)
+    check(G.runQueue() == "walk,transfer,insert:1" and #p.inv.subs[1].items == 2, "l'ordinaire du sac, pas la favorite")
+    -- serveur : la règle tient aussi là où les cellules sont retirées
+    local S, sgen, sp = setup("server")
+    giveCells(S, sp, S.RayGenerator.CELL, 3)
+    sp.inv.items[1].favorite = true
+    local a = S.RGEN_InsertCellsAction:new(sp, sgen, S.RayGenerator.CELL, 5)
+    check(a:complete() == true and #S.sent == 2 and #sp.inv.items == 1 and sp.inv.items[1].favorite, "serveur : 2 prises, la favorite reste")
+    check(near(sgen.fuel, 2 * S.RayGenerator.cellFuel(sgen)), "serveur : charge de 2 cellules")
+    local again = S.RGEN_InsertCellsAction:new(sp, sgen, S.RayGenerator.CELL, 1)
+    check(again:isValid() == false and again:complete() == false, "que des favorites : action refusée")
+    giveCells(S, sp, S.RayGenerator.CELL, 2, true)
+    check(again:isValid() == false and again:complete() == false and #sp.inv.subs[1].items == 2,
+        "cellules encore dans un sac : l'action attend qu'elles soient dans l'inventaire principal")
 end)
 
 case("joueur : fenêtre d'infos", function()
@@ -897,6 +1031,13 @@ case("butin : listes, multiplicateur", function()
     found = {}
     for i = 1, #l - 1, 2 do found[l[i]] = l[i + 1] end
     check(found["RayGenerator.RayCell"] == 8 and l[1] == "Base.Vanilla", "multiplicateur 2, objets du jeu gardés")
+    -- 0.2.7 : l'option changée sur un serveur en marche
+    G.SandboxVars.RayGenerator.LootMultiplier = 3
+    local before = G.parses
+    G.fire("EveryTenMinutes"); G.fire("EveryTenMinutes")
+    found = {}
+    for i = 1, #l - 1, 2 do found[l[i]] = l[i + 1] end
+    check(found["RayGenerator.RayCell"] == 12 and G.parses == before + 1, "option changée en cours de partie : prise en 10 minutes")
     local C = setup("client")
     C.fire("OnPreDistributionMerge")
     C.SandboxVars.RayGenerator.LootMultiplier = 3
@@ -951,6 +1092,10 @@ case("fichiers : Lua (Kahlua), traductions, scripts", function()
             if mod then mod:close() end
         end
     end
+    -- le jeu ne cherche le nom court donné par la revue que dans le module Base
+    local recipes = readFile(MEDIA .. "scripts/RayGenerator/RGEN_Recipes.txt"):gsub("/%*.-%*/", "")
+    local base = recipes:match("module Base%s*(%b{})")
+    check(base and base:find("craftRecipe RGEN_AssembleRayGenerator", 1, true), "assemblage hors du module Base : liste de la revue vide")
     for _, f in ipairs(listFiles(LUA, ".lua")) do
         local rel = f:sub(#LUA + 1)
         local s = MUTATION and MUTATION[1] == rel and source(rel) or readFile(f)
@@ -990,7 +1135,8 @@ case("fichiers : Lua (Kahlua), traductions, scripts", function()
     -- le carton : un double-clic le déballe en 12 cellules (comme les boîtes de 12 du jeu)
     local box = scripts:match("item RayCellBox%s*(%b{})") or ""
     local unpack = scripts:match("craftRecipe RGEN_UnpackRayCellBox%s*(%b{})") or ""
-    check(box:find("DoubleClickRecipe = RGEN_UnpackRayCellBox,", 1, true), "carton : double-clic = déballer")
+    -- le nom complet : sans module, getCraftRecipe ne cherche que dans Base et le double-clic ne fait rien (0.2.7)
+    check(box:find("DoubleClickRecipe = RayGenerator.RGEN_UnpackRayCellBox,", 1, true), "carton : double-clic = déballer")
     check(unpack:find("item 1 [RayGenerator.RayCellBox]", 1, true) and unpack:find("item 12 RayGenerator.RayCell,", 1, true)
         and unpack:find("timedAction = UnPackBox_Small,", 1, true), "déballer : 1 carton -> 12 cellules, action du jeu")
     for mesh in scripts:gmatch("mesh = RayGenerator/([%w_]+)") do
@@ -1053,7 +1199,16 @@ local MUTATIONS = {
     { "shared/RayGenerator/RGEN_Core.lua", 'RG.sandbox("RayGunCells", true) == true and ', "" },
     { "shared/RayGenerator/RGEN_Core.lua", "local n = math.min(have, want - total)", "local n = have" },
     { "shared/RayGenerator/RGEN_Core.lua", "return maxFuel / RG.cellsPerTank()", "return maxFuel / 10" },
-    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "local n = math.min(want, RG.cellsThatFit(gen), inv:getCountType(self.cellType))", "local n = want" },
+    { "client/RayGenerator/RGEN_Client.lua", "math.ceil(100 * n / RG.cellsPerTank())", "n * math.ceil(100 / RG.cellsPerTank())" },
+    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "local n = math.min(want, RG.cellsThatFit(gen), #cells)", "local n = math.min(want, #cells)" },
+    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "local n = math.min(want, RG.cellsThatFit(gen), #cells)", "local n = math.min(RG.cellsThatFit(gen), #cells)" },
+    -- 0.2.7 : cellules en favori
+    { "shared/RayGenerator/RGEN_Core.lua", "if not cell:isFavorite() then", "if true then" },
+    { "shared/RayGenerator/RGEN_Core.lua", "recurse and inv:getAllTypeRecurse(fullType) or inv:getAllType(fullType)", "inv:getAllType(fullType)" },
+    { "shared/RayGenerator/RGEN_Core.lua", "recurse and inv:getAllTypeRecurse(fullType) or inv:getAllType(fullType)", "inv:getAllTypeRecurse(fullType)" },
+    { "client/RayGenerator/RGEN_Client.lua", 'kept > 0 and "Tooltip_RGEN_FavoritesKept" or key', "key" },
+    { "client/RayGenerator/RGEN_Client.lua", 'if kept > 0 then table.insert(lines, getText("Tooltip_RGEN_FavoritesKept")) end', "" },
+    { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "return #RG.freeCells(self.character:getInventory(), self.cellType) > 0", "return true" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "sendRemoveItemFromContainer(inv, cell)", "" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    if isClient() and self.begun then return true end\n", "" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "if isClient() and self.begun then return true end", "if self.begun then return true end" },
@@ -1063,7 +1218,7 @@ local MUTATIONS = {
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    if RG.isRayGenerator(self.generator) then return false end\n    return vanillaAddFuelIsValid(self)", "    return vanillaAddFuelIsValid(self)" },
     { "shared/TimedActions/RayGenerator/RGEN_InsertCellsAction.lua", "    if RG.isRayGenerator(self.generator) then return false end\n    return vanillaAddFuelComplete(self)", "    return vanillaAddFuelComplete(self)" },
     { "server/RayGenerator/RGEN_Server.lua", "if isClient() then return end", "" },
-    { "shared/RayGenerator/RGEN_Core.lua", "\n                and not RG.isFumelessCore(o) then", " then" },
+    { "shared/RayGenerator/RGEN_Core.lua", "not RG.isRayGenerator(o) and not RG.isFumelessCore(o)", "not RG.isRayGenerator(o)" },
     { "shared/RayGenerator/RGEN_Core.lua", "return not (vars ~= nil and vars.CoreEnabled == false)", "return true" },
     { "shared/RayGenerator/RGEN_Core.lua", "if obj:getGeneratorItemType() ~= RG.KV_CORE then return false end", "" },
     { "server/RayGenerator/RGEN_Server.lua", "        if gas then return false end\n", "" },
@@ -1073,14 +1228,20 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Server.lua", "if not RG.isRayGenerator(gen) then return false end", "" },
     { "server/RayGenerator/RGEN_Server.lua", "Events.LoadGridsquare.Add(S.onLoadGridsquare)", "" },
     { "server/RayGenerator/RGEN_Server.lua", "do S.known[k] = nil end", "do end" },
+    { "server/RayGenerator/RGEN_Server.lua", "    if S.known[gen] == nil then\n        S.known[gen] = gen\n",
+        "    if S.known[k] ~= gen then\n        S.known[k] = gen\n" },
     { "client/RayGenerator/RGEN_Client.lua", "    if RG.isRayGenerator(generator) then return end\n    return vanillaOnAddFuel", "    return vanillaOnAddFuel" },
     { "client/RayGenerator/RGEN_Client.lua", "if fit < 1 then", "if fit < 0 then" },
-    { "client/RayGenerator/RGEN_Client.lua", "            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items:get(i))\n", "" },
+    { "client/RayGenerator/RGEN_Client.lua", "            ISInventoryPaneContextMenu.transferIfNeeded(playerObj, items[i])\n", "" },
+    { "client/RayGenerator/RGEN_Client.lua", "    if not luautils.walkAdj(playerObj, generator:getSquare()) then return end\n", "" },
+    { "client/RayGenerator/RGEN_Client.lua", "if not luautils.walkAdj(playerObj, generator:getSquare()) then return end", "luautils.walkAdj(playerObj, generator:getSquare())" },
+    { "client/RayGenerator/RGEN_Client.lua", "    for _, bt in ipairs(batches) do\n        ISTimedActionQueue.add(", "    luautils.walkAdj(playerObj, generator:getSquare())\n    for _, bt in ipairs(batches) do\n        ISTimedActionQueue.add(" },
     { "client/RayGenerator/RGEN_Client.lua", 'fumes = " <GREEN> " .. getText("IGUI_RGEN_NoFumes")', 'fumes = " <RED> " .. getText("IGUI_Generator_IsToxic")' },
     { "client/RayGenerator/RGEN_Client.lua", "if not RG.isRayGenerator(gen) then return end", "" },
     { "client/RayGenerator/RGEN_Client.lua", "local key = (#RG.cellTypes() > 1) and", "local key = true and" },
     { "server/RayGenerator/RGEN_Loot.lua", "table.insert(list.items, e[1] * multiplier)", "table.insert(list.items, e[1])" },
-    { "server/RayGenerator/RGEN_Loot.lua", "if not isClient() then", "if true then" },
+    { "server/RayGenerator/RGEN_Loot.lua", "if not isClient() then\n", "if true then\n" },
+    { "server/RayGenerator/RGEN_Loot.lua", "if not isClient() then Events.EveryTenMinutes", "if false then Events.EveryTenMinutes" },
     { "server/RayGenerator/RGEN_Loot.lua", '{ 4, "CrateGenerator" },', '{ 4, "CrateGenerators" },' },
     { "server/RayGenerator/RGEN_Loot.lua", '{ 3, "RadioFactoryComponents" },', '{ 3, "RadioFactoryComponent" },' },
     { "server/RayGenerator/RGEN_Loot.lua", '    ["RayGenerator.RayCellBox"] = {', '    ["RayGenerator.RayCellBx"] = {' },
@@ -1101,7 +1262,9 @@ local MUTATIONS = {
     { "server/RayGenerator/RGEN_Server.lua", "        if S.maskLeft == 0 then S.unmaskSquares() end\n", "" },
     { "server/RayGenerator/RGEN_Server.lua", "S.MASK_TICKS = 2", "S.MASK_TICKS = 1" },
     { "server/RayGenerator/RGEN_Server.lua", "Events.EveryHours.Add(S.maskSquares)", "" },
-    { "server/RayGenerator/RGEN_Server.lua", "            if not props:has(IsoFlagType.exterior) then", "            if true then" },
+    { "server/RayGenerator/RGEN_Server.lua", "            if not props:has(IsoFlagType.exterior) and", "            if" },
+    { "server/RayGenerator/RGEN_Server.lua", " and not smokesOn(sq) then", " then" },
+    { "shared/RayGenerator/RGEN_Core.lua", "instanceof(o, \"IsoGenerator\") and o:isActivated() and not RG.isRayGenerator(o) and", "instanceof(o, \"IsoGenerator\") and not RG.isRayGenerator(o) and" },
     { "server/RayGenerator/RGEN_Server.lua", "gen:getObjectIndex() ~= -1 and gen:isActivated() and sq:getBuilding() ~= nil then", "gen:getObjectIndex() ~= -1 and sq:getBuilding() ~= nil then" },
     { "server/RayGenerator/RGEN_Server.lua", "gen:isActivated() and sq:getBuilding() ~= nil then\n            local props", "gen:isActivated() then\n            local props" },
     { "server/RayGenerator/RGEN_Server.lua", "    if not RG.noFumes() then return 0 end\n    S.scan()", "    S.scan()" },
