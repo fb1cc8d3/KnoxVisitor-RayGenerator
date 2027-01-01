@@ -138,7 +138,8 @@ function C.addCellsMenu(playerNum, context, worldobjects, generator)
     local fit = RG.cellsThatFit(generator)
     local avail, total, kept = C.available(playerObj)
     local opt = sub:addOption(getText("ContextMenu_RGEN_InsertCells"), worldobjects, nil)
-    opt.iconTexture = getTexture("Item_RGEN_RayCell")
+    -- 0.2.11 : par son chemin ; le nom court rendait nil en jeu (42.23.0), et la ligne n'avait pas d'icône
+    opt.iconTexture = getTexture("media/textures/Item_RGEN_RayCell.png")
     if fit < 1 then
         opt.notAvailable = true
         opt.toolTip = tooltip(getText("Tooltip_RGEN_Full"))

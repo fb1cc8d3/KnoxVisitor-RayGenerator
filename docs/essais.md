@@ -81,5 +81,6 @@ Lancer le jeu avec `-debug`. Fichier à lire après un essai : `~/Zomboid/consol
 | Bruit des cellules qu'on insère : une fois chez chaque joueur, moins fort avec la distance, réglé par le volume du jeu (0.2.9) | ✅ 2026-12-28, solo, serveur dédié à deux et partie hébergée |
 | Autonomie de la fenêtre d'infos (0.2.9) : charge 8, 0,002 L/h, option de consommation d'origine (0,1) | ✅ 2026-12-28, dédié et hébergé : « environ 166 jours », 0,006 L brûlés en 3 h de jeu ; ❌ en 0.2.8 : « environ 1666 jours » |
 | Générateur entouré de huit caisses (0.2.10) : *Insérer des cellules* grisée ; caisses retirées, elle s'ouvre et 4 cellules entrent | ✅ 2026-12-28, solo, serveur dédié à deux et partie hébergée |
+| Icône de la ligne *Insérer des cellules* (0.2.11) : celle de la cellule à rayons | ✅ 2027-01-01, solo, serveur dédié et partie hébergée : 32x32, vue à l'image (aucune icône avant) |
 | Ajouter le mod à une partie existante ; retirer le mod (le générateur posé devient un générateur rouge) | ⏳ |
 | Multijoueur (Héberger + un deuxième ordinateur) : `multijoueur.md` ; un autre joueur voit les mêmes meubles (butin du serveur) | ⏳ |

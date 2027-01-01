@@ -2,6 +2,23 @@
 
 Légende des tests en jeu : ✅ vu en jeu · ❌ problème vu en jeu · ⏳ pas encore testé.
 
+## 0.2.11 — 01/01/2027
+
+### Ce qui change pour les joueurs
+- **La ligne *Insérer des cellules* du menu du générateur n'avait pas d'icône.** Elle montre maintenant celle de la
+  cellule à rayons.
+
+### Technique
+- `getTexture("Item_RGEN_RayCell")` rend `nil` : l'image d'un mod ne se trouve que par son chemin depuis `media/`, même
+  quand un objet l'affiche déjà comme icône. Seules les images du jeu se trouvent par leur nom court (mesuré sur 42.23.0).
+  `C.addCellsMenu` cherche maintenant `media/textures/Item_RGEN_RayCell.png`.
+- Trouvé par le contrôle `texture-short-name` de pz-modkit 0.5.176.
+- Essai hors jeu `dev/test_raygen.lua` : l'icône de la ligne est vérifiée par son chemin. Avec l'ancien appel, le banc échoue.
+
+### Tests en jeu
+- ✅ 01/01/2027, 42.23.0, solo, serveur dédié (bob) et partie hébergée (admin) : *Insérer des cellules* montre l'icône de
+  la cellule (32x32), vue à l'image. Aucune erreur Lua.
+
 ## 0.2.10 — 28/12/2026
 
 ### Ce qui change pour les joueurs

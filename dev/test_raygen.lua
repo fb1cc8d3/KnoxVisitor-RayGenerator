@@ -956,6 +956,8 @@ case("joueur : menu « Insérer des cellules »", function()
     ctx, sub = menu()
     opt = C.addCellsMenu(0, ctx, {}, gen)
     check(opt and not opt.notAvailable and opt.subOption, "avec cellules : sous-menu")
+    -- 0.2.11 : l'icône par son chemin ; le nom court rendait nil en jeu, et la ligne n'avait pas d'icône
+    check(opt.iconTexture == "tex:media/textures/Item_RGEN_RayCell.png", "icône de la ligne par son chemin")
     local m = sub:getSubMenu(opt.subOption)
     local labels = {}
     for _, o in ipairs(m.options) do table.insert(labels, o.name) end
